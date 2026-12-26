@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="noite">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CineVerse</title>
+<meta name="claude:search" content="CineVerse é um app pessoal de filmes e séries favoritos, no estilo Letterboxd. A pessoa explora um catálogo com cartazes ilustrados, sorteia sugestões, dá nota em estrelas, comenta e guarda os favoritos no aparelho. Também tem a lista Quero ver e permite adicionar títulos com cartaz automático. Tem temas de cor, busca, filtros por gênero e backup.">
+<meta name="theme-color" content="#0c1424">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CineVerse">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+/* Ideia: uma parede de cartazes. Cada título ganha um cartaz ilustrado próprio; o resto da tela fica quieto. */
+:root{--bg:#0c1424;--card:#17223b;--ink:#f7f2e8;--mute:#a3b0cc;--line:#2a3857;--accent:#ff6a4d;--on:#240a04;--gold:#ffc857;--ui:"Bricolage Grotesque",system-ui,sans-serif;color-scheme:dark}
+:root[data-tema="ametista"]{--bg:#1b1030;--card:#2b1b49;--ink:#f8f1ff;--mute:#bba9d8;--line:#432d6b;--accent:#d9a2ff;--on:#240d3d;--gold:#ffcf5c}
+:root[data-tema="floresta"]{--bg:#0c221b;--card:#16372c;--ink:#effbea;--mute:#a0c5b2;--line:#275444;--accent:#ffae57;--on:#291402;--gold:#ffe07a}
+:root[data-tema="pipoca"]{--bg:#ffd23f;--card:#fff8e0;--ink:#2c1206;--mute:#664208;--line:#dba913;--accent:#c81d36;--on:#fff;--gold:#a85800;color-scheme:light}
+:root[data-tema="chiclete"]{--bg:#ffd6e8;--card:#fff5fa;--ink:#3b0f34;--mute:#7a456b;--line:#f0a9cb;--accent:#c9166f;--on:#fff;--gold:#b04a00;color-scheme:light}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.4 var(--ui);transition:background .4s;-webkit-tap-highlight-color:transparent}
+body:has(dialog[open]){overflow:hidden}
+h1,h2,h3,p{margin:0;text-wrap:balance}h2{font-size:21px;font-weight:800;letter-spacing:-.01em}
+button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
+.btn{min-height:46px;padding:0 18px;border-radius:23px;background:var(--card);font-weight:700}.btn.main{background:var(--accent);color:var(--on)}.btn:active{transform:scale(.96)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Anton&family=Baloo+2:wght@800&family=Bricolage+Grotesque:wght@400;700;800&family=Cinzel:wght@800&family=Michroma&family=Pirata+One&family=Playfair+Display:ital,wght@1,800&family=Righteous&family=Shrikhand&family=Special+Elite&display=swap">
+</head>
+<body>
+<style>
+main{max-width:1000px;margin:auto;padding:calc(12px + env(safe-area-inset-top)) 0 calc(104px + env(safe-area-inset-bottom))}
+.pad{padding-inline:18px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.logo{font-size:27px;font-weight:800;letter-spacing:-.045em}.logo b{color:var(--accent)}
+
+/* cartaz */
+.poster{container-type:inline-size;position:relative;aspect-ratio:2/3;width:100%;border-radius:10px;overflow:hidden;background-size:cover;background-position:center;box-shadow:0 1px 0 #ffffff26 inset,0 6px 16px #0003}
+.poster img{width:100%;height:100%;object-fit:cover;display:block}
+.poster .nome{position:absolute;inset:auto 0 0;padding:26cqw 8cqw 8cqw;color:var(--pt);background:linear-gradient(transparent,var(--pb) 62%);line-height:1.04;text-align:left;text-wrap:balance}
+.poster .nome.topo{inset:0 0 auto;padding:8cqw 8cqw 26cqw;background:linear-gradient(var(--pb) 38%,transparent)}
+.poster .nome b{display:block;font-weight:inherit;font-size:calc(var(--fs)*1cqw)}
+.poster .nome i{display:none;font:700 6.4cqw/1.2 var(--ui);margin-top:2cqw}
+@container (min-width:150px){.poster .nome i{display:block}}
+.g-ac{font-family:Anton,Impact,sans-serif;text-transform:uppercase}.g-co{font-family:Shrikhand,Georgia,serif}.g-ro{font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:800}.g-dr{font-family:"Abril Fatface",Georgia,serif}.g-te{font-family:"Pirata One",Georgia,serif}.g-fi{font-family:Michroma,Verdana,sans-serif;text-transform:uppercase}.g-fa{font-family:Cinzel,Georgia,serif;font-weight:800}.g-an{font-family:"Baloo 2",Verdana,sans-serif;font-weight:800}.g-mi{font-family:"Special Elite","Courier New",monospace}.g-mu{font-family:Righteous,Verdana,sans-serif}
+
+.selo.q{background:var(--gold);color:var(--bg)}
+.card{display:block;align-self:start;width:100%;text-align:left;transition:transform .18s}.card:active{transform:scale(.95)}
+.card .cap{display:block;margin-top:7px;font-size:13px;line-height:1.25;font-weight:700;overflow-wrap:anywhere}
+.card small{display:block;color:var(--mute);font-size:12px;font-weight:400}
+.selo{position:absolute;top:0;right:8px;padding:7px 6px 11px;background:var(--accent);color:var(--on);font:800 12px/1 var(--ui);z-index:1;clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)}
+</style>
+<main>
+
+<section id="inicio">
+<style>
+.hero{position:relative;margin-top:10px;padding:18px 18px 8px;text-align:center;isolation:isolate}
+.hero::before{content:"";position:absolute;z-index:-1;inset:0 8%;background:var(--glow,var(--accent));filter:blur(70px);opacity:.42;border-radius:50%}
+.leque{position:relative;width:min(54vw,230px);margin:0 auto 20px}
+.leque>*{border-radius:14px}
+.leque .lado{position:absolute;inset:0;opacity:.95}
+.leque .lado.e{transform:translateX(-42%) rotate(-11deg) scale(.86)}.leque .lado.d{transform:translateX(42%) rotate(11deg) scale(.86)}
+.leque .frente{position:relative;display:block;width:100%;box-shadow:0 18px 40px #0007}
+.leque.novo .frente{animation:carta .5s cubic-bezier(.2,1.3,.4,1)}.leque.novo .e{animation:abreE .5s cubic-bezier(.2,1.2,.4,1)}.leque.novo .d{animation:abreD .5s cubic-bezier(.2,1.2,.4,1)}
+@keyframes carta{from{transform:translateY(40px) rotate(7deg) scale(.8)}}@keyframes abreE{from{transform:scale(.8)}}@keyframes abreD{from{transform:scale(.8)}}
+.hero h1{font-size:28px;font-weight:800;line-height:1.1;letter-spacing:-.025em}.hero p{color:var(--mute);margin-top:4px}
+.hero .acoes{display:flex;justify-content:center;gap:10px;margin-top:16px;flex-wrap:wrap}
+.fila{margin-top:30px}.fila header{display:flex;justify-content:space-between;align-items:center;gap:12px}.fila header button{color:var(--accent);font-weight:700;min-height:44px;white-space:nowrap}
+.trilho{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:18px;padding:4px 18px 8px;scrollbar-width:none}.trilho::-webkit-scrollbar{display:none}.trilho>*{flex:0 0 122px;min-width:0;scroll-snap-align:start}
+</style>
+<div class="top pad"><div class="logo">Cine<b>Verse</b></div><span id="saudacao" style="color:var(--mute)"></span></div>
+<div class="hero" id="hero">
+  <div class="leque" id="leque"></div>
+  <h1 id="hTit"></h1><p id="hInfo"></p>
+  <div class="acoes"><button class="btn main" id="hNota">Dar nota</button><button class="btn" id="hQuero">Quero ver</button><button class="btn" id="hSortear">Sortear outro</button></div>
+</div>
+<div id="filas"></div>
+</section>
+
+<section id="explorar" hidden>
+<style>
+.barra{position:sticky;top:0;z-index:5;background:var(--bg);padding-top:calc(8px + env(safe-area-inset-top));margin-top:calc(-8px - env(safe-area-inset-top))}
+.campo{width:100%;min-height:48px;padding:12px 18px;border:2px solid transparent;border-radius:24px;background:var(--card)}.campo::placeholder{color:var(--mute);opacity:1}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 18px 2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:40px;padding:0 15px;border-radius:20px;background:var(--card);font-weight:700;font-size:14.5px}.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.chips.gen .chip{background:none;box-shadow:0 0 0 1.5px var(--line) inset}.chips.gen .chip[aria-pressed="true"]{background:var(--accent);color:var(--on);box-shadow:none}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(102px,1fr));gap:18px 12px;padding:12px 18px}
+@media(min-width:700px){.grade{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.trilho>*{flex-basis:150px}}
+.linha{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--mute);padding-top:12px}
+.vazio{text-align:center;padding:36px 24px;color:var(--mute)}.vazio .btn{color:var(--ink);margin-top:16px}.vazio .btn.main{color:var(--on)}
+</style>
+<div class="barra">
+  <div class="pad"><input class="campo" id="q" type="search" placeholder="Buscar filme ou série" aria-label="Buscar filme ou série" autocomplete="off"></div>
+  <div class="chips" id="cCol" role="group" aria-label="Coleção"></div>
+</div>
+<div class="chips gen" id="cTipo" role="group" aria-label="Tipo e gênero"></div>
+<p class="pad linha" id="qtd" role="status"></p>
+<div class="grade" id="grade"></div>
+<div class="vazio" id="semRes" hidden><p>Não achei esse título na lista.</p><button class="btn main" id="addBusca"></button></div>
+<div class="vazio" id="maisBox"><button class="btn" id="mais">Mostrar mais</button></div>
+</section>
+
+<section id="favoritos" hidden>
+<style>
+.numeros{display:flex;gap:26px;margin-top:10px;align-items:end;flex-wrap:wrap}.numeros div{line-height:1.1}.numeros b{display:block;font-size:46px;font-weight:800;letter-spacing:-.05em;font-variant-numeric:tabular-nums}.numeros .g b{color:var(--gold)}.numeros span{color:var(--mute);font-size:14px}
+.sel{min-height:40px;border:0;border-radius:20px;background:var(--card);padding:0 12px;font-weight:700;font-size:14.5px}
+.est{color:var(--gold)!important;letter-spacing:1px}
+</style>
+<div class="top pad"><h1 style="font-size:30px;font-weight:800;letter-spacing:-.03em">Minhas listas</h1></div>
+<div class="chips" id="abas" role="group" aria-label="Lista"></div>
+<div id="favCheio">
+  <div class="numeros pad" id="numeros"></div>
+  <div class="chips" id="fTipo" role="group" aria-label="Tipo"></div>
+  <div class="pad" style="padding-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn main" id="escolhe" style="min-height:40px">Escolher um para hoje</button><select class="sel" id="ordem" aria-label="Ordenar"><option value="r">Mais recentes</option><option value="n">Maior nota</option><option value="a">A a Z</option></select></div>
+  <div class="pad" id="repetidos" style="padding-top:12px"></div>
+  <div class="grade" id="favGrade"></div>
+</div>
+<div class="vazio" id="favVazio"><p id="vazioTxt"></p><button class="btn main" id="irExp">Explorar títulos</button></div>
+</section>
+
+<section id="ajustes" hidden>
+<style>
+.bloco{margin-top:30px}.bloco>p{color:var(--mute);margin:6px 0 14px}.bloco .btn{margin:0 8px 8px 0}
+.temas{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:12px}
+.tema{border-radius:16px;padding:12px;min-height:92px;text-align:left;font-weight:800;font-size:14px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 0 0 1.5px var(--line)}.tema[aria-pressed="true"]{box-shadow:0 0 0 4px var(--accent)}
+.tema i{display:flex;gap:4px}.tema i::before,.tema i::after{content:"";width:24px;height:24px;border-radius:50%;background:var(--x)}.tema i::after{background:var(--y)}
+.caixa{width:100%;border:0;border-radius:16px;background:var(--card);padding:12px 14px;margin-bottom:10px}
+</style>
+<div class="top pad"><h1 style="font-size:30px;font-weight:800;letter-spacing:-.03em">Ajustes</h1></div>
+<div class="pad">
+  <div class="bloco" style="margin-top:12px"><h2>Visual</h2><p>Enjoou? Troque a cor do app. Em Surpresa, ele muda sozinho todo dia.</p><div class="temas" id="temas"></div></div>
+  <div class="bloco"><h2>Faltou um título?</h2><p>Escreva o nome e o app desenha o cartaz na hora. Se já tiver algum parecido, ele avisa.</p><button class="btn main" id="novo">Adicionar título</button></div>
+  <div class="bloco"><h2>Backup</h2><p>Os favoritos, o Quero ver e os títulos adicionados ficam só neste aparelho. Guarde uma cópia no Drive ou mande para você.</p>
+    <button class="btn" id="baixar">Baixar backup</button><button class="btn" id="copiar">Copiar backup</button>
+    <p style="color:var(--mute);margin:10px 0">Para restaurar, escolha o arquivo ou cole o texto copiado.</p>
+    <input class="caixa" type="file" id="arq" accept=".json,application/json" aria-label="Arquivo de backup">
+    <textarea class="caixa" id="txt" rows="3" aria-label="Texto do backup" placeholder="Cole o texto do backup"></textarea>
+    <button class="btn" id="restaurar">Restaurar</button><p id="bMsg" role="status" style="color:var(--ink);font-weight:700"></p>
+  </div>
+</div>
+</section>
+</main>
+
+<style>
+nav{position:fixed;z-index:10;left:50%;translate:-50% 0;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;width:min(420px,calc(100% - 24px));padding:6px;border-radius:30px;background:var(--card);box-shadow:0 0 0 1px var(--line),0 12px 30px #0006}
+nav button{flex:1;display:grid;justify-items:center;gap:1px;padding:7px 2px 6px;border-radius:24px;font-size:12px;font-weight:700;color:var(--mute);transition:background .2s}
+nav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-current="page"]{background:var(--accent);color:var(--on)}
+</style>
+<nav aria-label="Principal">
+  <button data-ir="inicio"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</button>
+  <button data-ir="explorar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>Explorar</button>
+  <button data-ir="favoritos"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3.1 1.2-6.2L3 9.600l6.300-.8z"/></svg>Listas</button>
+  <button data-ir="ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/></svg>Ajustes</button>
+</nav>
+
+<style>
+dialog{position:fixed;inset:auto 0 0;margin:0 auto;width:min(560px,100%);max-width:none;max-height:92%;overflow:auto;border:0;border-radius:26px 26px 0 0;background:var(--card);color:var(--ink);padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+dialog[open]{animation:sobe .32s cubic-bezier(.2,.9,.3,1)}@keyframes sobe{from{transform:translateY(60px)}}dialog::backdrop{background:#000a}
+.fTopo{display:grid;grid-template-columns:118px 1fr;gap:16px;align-items:end}.fTopo h2{font-size:24px;line-height:1.1;overflow-wrap:anywhere}.fTopo p{color:var(--mute);margin-top:6px;font-size:14.5px}
+.estrelas{display:flex;justify-content:center;gap:2px;margin:16px 0 10px}.estrelas button{font-size:46px;line-height:1;width:56px;height:56px;color:var(--line)}.estrelas button.on{color:var(--gold)}.estrelas button.pop{animation:pop .35s}@keyframes pop{40%{transform:scale(1.4) rotate(-10deg)}}
+dialog .caixa{background:var(--bg)}dialog label{font-weight:700;font-size:14.500px}
+.pe{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}.pe .btn{background:var(--bg)}.pe .btn.main{background:var(--accent);flex:1 1 100%}
+#fArte{margin-top:4px}#fArte .btn{background:var(--bg)}.aviso{display:grid;grid-template-columns:34px 1fr;gap:4px 10px;margin:2px 0 14px;padding:12px;border-radius:16px;box-shadow:0 0 0 2px var(--gold) inset}
+.aviso>svg{width:34px;height:34px;color:var(--gold)}.aviso h3{font-size:17px;align-self:center}.aviso>p{grid-column:1/-1;font-size:14px;color:var(--mute)}
+.aviso .item{grid-column:1/-1;display:grid;grid-template-columns:46px 1fr;gap:4px 12px;align-items:center;margin-top:8px}.aviso .poster{border-radius:6px;grid-row:span 2}.aviso .item b{overflow-wrap:anywhere;line-height:1.2}.aviso .item b small{display:block;font-weight:400;color:var(--mute)}
+.aviso .item div{display:flex;gap:8px;flex-wrap:wrap}.aviso .btn{min-height:42px;padding:0 14px;font-size:14.5px;background:var(--bg)}.aviso .btn.main{background:var(--accent)}
+.aviso.treme{animation:treme .4s}@keyframes treme{25%{transform:translateX(-7px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+.pe #quero[aria-pressed="true"]{background:var(--gold);color:var(--bg)}
+#fOnde{margin:0 0 14px}#fOnde h3{font-size:15px}#fOnde p{font-size:14px;color:var(--mute);margin:3px 0 2px}#fOnde .chips{flex-wrap:wrap;overflow:visible;padding:8px 0}#fOnde .chip{background:var(--bg);font-size:13.5px;padding:0 12px}#fOnde .chip[aria-pressed="true"]{background:var(--ink);color:var(--card)}#fOnde a{display:inline-flex;align-items:center;min-height:42px;color:var(--accent);font-weight:700}
+#erro{color:var(--accent);font-weight:700}
+#toast{position:fixed;z-index:20;left:50%;translate:-50% 0;bottom:calc(98px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);font-weight:700;padding:12px 20px;border-radius:24px;width:max-content;max-width:90%}
+</style>
+<dialog id="ficha" aria-labelledby="fTit">
+  <div class="fTopo"><div id="fPoster"></div><div><h2 id="fTit"></h2><p id="fInfo"></p></div></div>
+  <div id="fManual" style="margin-top:14px"><label>Título<input class="caixa" id="mTit" maxlength="100" autocomplete="off"></label><div id="jaTem" role="status"></div><label>Tipo<select class="caixa" id="mTipo"><option>Filme</option><option>Série</option></select></label></div>
+  <div id="fArte"><label>Gênero<select class="caixa" id="mGen"></select></label><button class="btn" id="outro">Outro cartaz</button></div>
+  <div class="estrelas" id="estrelas" role="group" aria-label="Nota"></div>
+  <div id="fOnde"><h3>Onde assistir no Brasil</h3><p id="oTxt"></p><div class="chips" id="oChips" role="group" aria-label="Onde assistir"></div><a id="oLink" target="_blank" rel="noopener">Conferir no JustWatch Brasil</a></div>
+  <label>Comentário<textarea class="caixa" id="coment" rows="3" maxlength="600" placeholder="O que você achou?"></textarea></label>
+  <label>Trocar o cartaz por uma foto (opcional)<input class="caixa" id="capa" type="file" accept="image/*"></label>
+  <p id="erro" role="alert"></p>
+  <div class="pe"><button class="btn main" id="salvar">Salvar nos favoritos</button><button class="btn" id="quero">Quero ver</button><button class="btn" id="fechar">Fechar</button><button class="btn" id="tirarCapa">Tirar foto</button><button class="btn" id="remover">Remover</button><button class="btn" id="excluir">Excluir título</button></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+
+<!-- Catálogo. Linha com # = coleção. F = filme, S = série, seguido do gênero:
+     ac ação, co comédia, ro romance, dr drama, te terror, fi ficção científica, fa fantasia, an animação, mi suspense, mu musical -->
+<script type="text/plain" id="catalogo">
+#Disney
+F an:O Rei Leão|O Rei Leão 2: O Reino de Simba|Frozen|Frozen 2|Moana|Moana 2|Encanto|Enrolados|A Pequena Sereia|A Bela e a Fera|Aladdin|Mulan|Lilo & Stitch|Zootopia|Zootopia 2|Toy Story|Toy Story 2|Toy Story 3|Toy Story 4|Toy Story 5|Divertida Mente|Divertida Mente 2|Procurando Nemo|Procurando Dory|Up: Altas Aventuras|Viva: A Vida é uma Festa|Os Incríveis|Os Incríveis 2|Monstros S.A.|Universidade Monstros|Carros|Carros 2|Carros 3|Ratatouille|WALL-E|Valente|Soul|Luca|Red: Crescer é uma Fera|Elementos|Elio|Lightyear|Dois Irmãos: Uma Jornada Fantástica|O Bom Dinossauro|Vida de Inseto|Wish: O Poder dos Desejos|Raya e o Último Dragão|Mundo Estranho|Detona Ralph|WiFi Ralph: Quebrando a Internet|Operação Big Hero|A Princesa e o Sapo|Bolt: Supercão|A Família do Futuro|O Galinho Chicken Little|Irmão Urso|Atlantis: O Reino Perdido|Planeta do Tesouro|A Nova Onda do Imperador|Dinossauro|Pocahontas|Hércules|Tarzan|O Corcunda de Notre Dame|Cinderela|Branca de Neve e os Sete Anões|A Bela Adormecida|Alice no País das Maravilhas|Peter Pan|Bambi|Dumbo|Pinóquio|101 Dálmatas|A Dama e o Vagabundo|Aristogatas|Robin Hood|Mogli: O Menino Lobo|A Espada Era a Lei|Bernardo e Bianca|Oliver e sua Turma|O Cão e a Raposa|O Ursinho Pooh|Pateta: O Filme|O Estranho Mundo de Jack|Frankenweenie|A Era do Gelo|A Era do Gelo 2|A Era do Gelo 3|Rio|Rio 2|Os Simpsons: O Filme
+F fa:Malévola|Malévola: Dona do Mal|Encantada|Desencantada|Cinderela (2015)|A Bela e a Fera (2017)|Aladdin (2019)|O Rei Leão (2019)|Mufasa: O Rei Leão|Mulan (2020)|A Pequena Sereia (2023)|Branca de Neve (2025)|Lilo & Stitch (2025)|Alice no País das Maravilhas (2010)|Alice Através do Espelho|Mary Poppins|O Retorno de Mary Poppins|Abracadabra|Abracadabra 2|Uma Dobra no Tempo|O Quebra-Nozes e os Quatro Reinos|Peter Pan & Wendy|Oz: Mágico e Poderoso|Christopher Robin: Um Reencontro Inesquecível|Os Feiticeiros de Waverly Place: O Filme
+F ac:Piratas do Caribe: A Maldição do Pérola Negra|Piratas do Caribe: O Baú da Morte|Piratas do Caribe: No Fim do Mundo|Piratas do Caribe: Navegando em Águas Misteriosas|Piratas do Caribe: A Vingança de Salazar|Jungle Cruise|A Lenda do Tesouro Perdido|Mogli: O Menino Lobo (2016)|Indiana Jones e os Caçadores da Arca Perdida|Indiana Jones e a Última Cruzada|Free Guy: Assumindo o Controle
+F co:Cruella|Sexta-Feira Muito Louca|Uma Sexta-Feira Mais Louca Ainda|Operação Cupido|O Diário da Princesa|O Diário da Princesa 2: Casamento Real|Esqueceram de Mim|Esqueceram de Mim 2: Perdido em Nova York|Uma Noite no Museu|Uma Noite no Museu 2|Programa de Proteção para Princesas|Mansão Mal-Assombrada|Meu Papai é Noel|O Diabo Veste Prada
+F mu:High School Musical|High School Musical 2|High School Musical 3: Ano da Formatura|Descendentes|Descendentes 2|Descendentes 3|Descendentes: A Ascensão de Copas|Camp Rock|Camp Rock 2: The Final Jam|Teen Beach Movie|Teen Beach 2|Zombies|Zombies 2|Zombies 3|Zombies 4: A Era dos Vampiros|Hannah Montana: O Filme|Lemonade Mouth|Starstruck: Meu Namorado é uma Superestrela|Let It Shine|Amor, Sublime Amor (2021)|O Rei do Show
+F fi:Tron: O Legado|Tron: Ares|Avatar|Avatar: O Caminho da Água|Avatar: Fogo e Cinzas
+F dr:Titanic|Ponte para Terabítia|A Jovem e o Mar|Bohemian Rhapsody
+S an:Phineas e Ferb|Gravity Falls|Kim Possible|A Casa Coruja|Amphibia|DuckTales|Star vs. as Forças do Mal|Lilo & Stitch: A Série|Os Simpsons|Uma Família da Pesada|Futurama|Bluey|A Casa do Mickey Mouse|Princesinha Sofia|Elena de Avalor|Doutora Brinquedos|Hora do Recreio|A Turma do Pateta|Zootopia+
+S co:Os Feiticeiros de Waverly Place|Os Feiticeiros: Além de Waverly Place|Hannah Montana|Zack & Cody: Gêmeos em Ação|Zack & Cody: Gêmeos a Bordo|As Visões da Raven|A Casa da Raven|Lizzie McGuire|Sunny Entre Estrelas|Boa Sorte, Charlie!|Jonas|Par de Reis|Jessie|Acampados|Liv e Maddie|Garota Conhece o Mundo|Agente K.C.|Andi Mack|Modern Family|How I Met Your Mother|New Girl|Abbott Elementary|Only Murders in the Building|O Urso
+S mu:No Ritmo|Austin & Ally|Violetta|Sou Luna|BIA|High School Musical: A Série: O Musical|Glee
+S fa:Percy Jackson e os Olimpianos|Era Uma Vez|Goosebumps
+S fi:The Mandalorian|Andor|Ahsoka|Obi-Wan Kenobi|O Livro de Boba Fett|The Acolyte|Star Wars: Skeleton Crew|Star Wars: The Clone Wars|Star Wars: The Bad Batch|Alien: Earth
+S dr:Grey's Anatomy|Lost|This Is Us|Scandal|How to Get Away with Murder|The Good Doctor|Station 19|Xógum: A Gloriosa Saga do Japão|9-1-1
+S te:American Horror Story|The Walking Dead
+#Star Wars
+F fi:Star Wars: A Ameaça Fantasma|Star Wars: Ataque dos Clones|Star Wars: A Vingança dos Sith|Star Wars: Uma Nova Esperança|Star Wars: O Império Contra-Ataca|Star Wars: O Retorno de Jedi|Star Wars: O Despertar da Força|Star Wars: Os Últimos Jedi|Star Wars: A Ascensão Skywalker|Rogue One: Uma História Star Wars|Han Solo: Uma História Star Wars|O Mandaloriano e Grogu
+S fi:The Mandalorian|Andor|Ahsoka|Obi-Wan Kenobi|O Livro de Boba Fett|The Acolyte|Star Wars: Skeleton Crew|Star Wars: The Clone Wars|Star Wars: The Bad Batch
+#Marvel
+F ac:Homem de Ferro|Homem de Ferro 2|Homem de Ferro 3|O Incrível Hulk|Thor|Thor: O Mundo Sombrio|Thor: Ragnarok|Thor: Amor e Trovão|Capitão América: O Primeiro Vingador|Capitão América: O Soldado Invernal|Capitão América: Guerra Civil|Capitão América: Admirável Mundo Novo|Os Vingadores|Vingadores: Era de Ultron|Vingadores: Guerra Infinita|Vingadores: Ultimato|Guardiões da Galáxia|Guardiões da Galáxia Vol. 2|Guardiões da Galáxia Vol. 3|Homem-Formiga|Homem-Formiga e a Vespa|Homem-Formiga e a Vespa: Quantumania|Doutor Estranho|Doutor Estranho no Multiverso da Loucura|Pantera Negra|Pantera Negra: Wakanda para Sempre|Capitã Marvel|As Marvels|Viúva Negra|Shang-Chi e a Lenda dos Dez Anéis|Eternos|Deadpool|Deadpool 2|Deadpool & Wolverine|Thunderbolts*|Quarteto Fantástico: Primeiros Passos|Homem-Aranha|Homem-Aranha 2|Homem-Aranha 3|O Espetacular Homem-Aranha|O Espetacular Homem-Aranha 2|Homem-Aranha: De Volta ao Lar|Homem-Aranha: Longe de Casa|Homem-Aranha: Sem Volta para Casa|Homem-Aranha: Um Novo Dia|Venom|Venom: Tempo de Carnificina|Venom: A Última Rodada|X-Men: O Filme|X-Men 2|X-Men: O Confronto Final|X-Men: Primeira Classe|X-Men: Dias de um Futuro Esquecido|X-Men: Apocalipse|X-Men: Fênix Negra|Logan|Blade
+F an:Homem-Aranha no Aranhaverso|Homem-Aranha: Através do Aranhaverso
+S ac:Falcão e o Soldado Invernal|Loki|Gavião Arqueiro|Cavaleiro da Lua|Ms. Marvel|Invasão Secreta|Echo|Demolidor|Demolidor: Renascido|Jessica Jones|Luke Cage|Punho de Ferro|Os Defensores|O Justiceiro|Agentes da S.H.I.E.L.D.|Agente Carter|Coração de Ferro|Magnum
+S fa:WandaVision|Agatha Desde Sempre
+S co:Mulher-Hulk
+S an:What If...?|X-Men '97|X-Men: A Série Animada|Seu Amigão da Vizinhança: Homem-Aranha|Marvel Zumbis|Eu Sou Groot
+#DC
+F ac:Superman (2025)|O Homem de Aço|Batman vs Superman: A Origem da Justiça|Mulher-Maravilha|Mulher-Maravilha 1984|Liga da Justiça|Liga da Justiça de Zack Snyder|Aquaman|Aquaman 2: O Reino Perdido|Shazam!|Shazam! Fúria dos Deuses|The Flash|Adão Negro|Besouro Azul|Esquadrão Suicida|O Esquadrão Suicida|Aves de Rapina: Arlequina e sua Emancipação Fantabulosa|Batman (2022)|Batman Begins|Batman: O Cavaleiro das Trevas|Batman: O Cavaleiro das Trevas Ressurge|Batman (1989)|Batman: O Retorno|Superman: O Filme|Supergirl|V de Vingança|Watchmen: O Filme
+F dr:Coringa|Coringa: Delírio a Dois
+F an:LEGO Batman: O Filme|DC Liga dos Superpets
+S ac:Arrow|The Flash|Supergirl|Legends of Tomorrow|Batwoman|Raio Negro|Titãs|Patrulha do Destino|Pacificador|Pinguim|Smallville|Gotham|Watchmen
+S fa:Sandman|Lúcifer|Sweet Tooth
+S an:Os Jovens Titãs|Os Jovens Titãs em Ação!|Justiça Jovem|Arlequina|Comando das Criaturas
+#Netflix
+F ro:Para Todos os Garotos que Já Amei|Para Todos os Garotos: P.S. Ainda Amo Você|Para Todos os Garotos: Agora e Para Sempre|A Barraca do Beijo|A Barraca do Beijo 2|A Barraca do Beijo 3|O Date Perfeito|Sierra Burgess é uma Loser|Você Nem Imagina|Através da Minha Janela|Através da Minha Janela: Além-Mar|Através da Minha Janela 3: Olhos nos Olhos|Continência ao Amor|A Princesa e a Plebeia|A Princesa e a Plebeia: Nova Aventura|O Príncipe do Natal|Amor com Data Marcada|Ele é Demais|Crush à Altura|Crush à Altura 2|A Última Carta de Amor|Persuasão|O Plano Imperfeito|Meu Eterno Talvez|A Probabilidade Estatística do Amor à Primeira Vista|365 Dias|Na Sua Casa ou na Minha?|Tudo em Família|Pedido Irlandês|Meu Ano em Oxford|A Lista da Minha Vida
+F ac:Alerta Vermelho|Resgate|Resgate 2|O Projeto Adam|Agente Oculto|The Old Guard|The Old Guard 2|Esquadrão 6|Power|Army of the Dead: Invasão em Las Vegas|Exército de Ladrões|Agente Stone|A Mãe|De Volta à Ação|Bagagem de Risco|Rebel Ridge|Rebel Moon - Parte 1: A Menina do Fogo|Operação Fronteira|Kate|Bright
+F mi:Enola Holmes|Enola Holmes 2|Enola Holmes 3|Glass Onion|Mistério no Mediterrâneo|Mistério em Paris|Vivo ou Morto: Um Mistério Knives Out|A Mulher na Janela|O Pálido Olho Azul|Fuja|Jogo Justo|A Garota da Foto|O Clube do Crime das Quintas-Feiras
+F te:Bird Box|Bird Box Barcelona|O Poço|O Poço 2|Rua do Medo: 1994 - Parte 1|Rua do Medo: 1978 - Parte 2|Rua do Medo: 1666 - Parte 3|Rua do Medo: Rainha do Baile|Jogo Perigoso|1922|O Ritual|Ninguém Sai Vivo|Tem Alguém na Sua Casa|A Babá|A Babá: Rainha da Morte|Frankenstein (2025)|O Mundo Depois de Nós
+F co:Moxie: Quando as Garotas Vão à Luta|Não Olhe para Cima|Megarromântico|Alguém Especial|O Halloween do Hubie|Gente Grande|Um Tira da Pesada 4: Axel Foley|Você Não Tá Convidada pro Meu Bat Mitzvá!|Um Maluco no Golfe 2|Justiceiras|Metal Lords|De Volta ao Baile|Dumplin'|Um Crush para o Natal|Um Match Surpresa|Crônicas de Natal
+F dr:O Irlandês|Roma|História de um Casamento|O Milagre na Cela 7|A Sociedade da Neve|O Menino que Descobriu o Vento|Os 7 de Chicago|Mank|A Filha Perdida|Ataque dos Cães|Blonde|Maestro|Nada de Novo no Front|Dois Papas|A Voz Suprema do Blues|Estou Pensando em Acabar com Tudo|O Mínimo para Viver|Por Lugares Incríveis|Radioactive|O Rei|Sonhos de Trem|Okja
+F an:Klaus|A Família Mitchell e a Revolta das Máquinas|Nimona|Leo|Pinóquio por Guillermo del Toro|A Fera do Mar|A Caminho da Lua|Wendell & Wild|Orion e o Escuro|A Elefanta do Mágico|Patos!|Miraculous: As Aventuras de Ladybug - O Filme
+F mu:Guerreiras do K-Pop|tick, tick... BOOM!|A Festa de Formatura|Matilda: O Musical|Uma Invenção de Natal|Vivo
+F fa:Donzela|A Escola do Bem e do Mal|O Labirinto do Fauno|Terra dos Sonhos
+S dr:The Crown|13 Reasons Why|O Gambito da Rainha|Adolescência|Bebê Rena|Treta|Ozark|House of Cards|Orange Is the New Black|Inacreditável|Maid|Inventando Anna|Nada Ortodoxa|Virgin River|Sweet Magnolias|Olhos que Condenam|Eric|O Paraíso e a Serpente|Peaky Blinders|Narcos|Narcos: México|Griselda|Ripley|Halston|Hollywood|Atypical|Breaking Bad|Better Call Saul|Suits: Homens de Terno|Gilmore Girls
+S ro:Bridgerton|Rainha Charlotte|Heartstopper|XO, Kitty|Minha Vida com a Família Walter|Emily em Paris|Um Dia|Ninguém Quer|Dash & Lily|Namorado de Natal|Love|Valéria|Young Royals|Para Sempre
+S co:Ginny e Georgia|Sex Education|Eu Nunca...|Grace and Frankie|Unbreakable Kimmy Schmidt|Três É Demais|Fuller House|Brooklyn Nine-Nine|Community|Um Maluco no Pedaço|iCarly|Brilhante Victória|Drake & Josh|Zoey 101|Sam & Cat|Um Espião Infiltrado|Santa Clarita Diet|Cobra Kai|Julie and the Phantoms|Boots|Project Mc²|Alexa & Katie|O Clube das Babás|Greenhouse Academy|Free Rein|Team Kaylie|No Good Nick
+S te:Stranger Things|Wandinha|A Maldição da Residência Hill|A Maldição da Mansão Bly|Missa da Meia-Noite|A Queda da Casa de Usher|O Clube da Meia-Noite|Marianne|O Gabinete de Curiosidades de Guillermo del Toro|Kingdom|All of Us Are Dead|Sweet Home|Black Summer|Arquivo 81|Monstro: A História de Ed Gein|Dahmer: Um Canibal Americano|Monstros: Irmãos Menendez: Assassinos dos Pais
+S mi:Dark|Lupin|Elite|La Casa de Papel|La Casa de Papel: Coreia|Berlim|Mindhunter|Você|Ratched|Outer Banks|O Inocente|Não Fale com Estranhos|Fique Comigo|O Agente Noturno|The Sinner|Desejo Sombrio|Quem Matou Sara?|Control Z|Vis a Vis|Dept. Q|Recruta|Manual de Assassinato para Boas Garotas|Desventuras em Série
+S fa:The Witcher|The Witcher: A Origem|O Mundo Sombrio de Sabrina|Sombra e Ossos|One Piece: A Série|Avatar: O Último Mestre do Ar|Locke & Key|Fate: A Saga Winx|Cursed: A Lenda do Lago|Merlin|O Cristal Encantado: A Era da Resistência|Carta ao Rei|Ragnarok|Warrior Nun|Os Irregulares de Baker Street|Garotos Detetives Mortos|KAOS
+S fi:Black Mirror|The Umbrella Academy|Altered Carbon|Sense8|The OA|Perdidos no Espaço|The 100|Travelers|1899|O Problema dos 3 Corpos|Love, Death & Robots|Manifest: O Mistério do Voo 828|O Eternauta|Maniac|Bodies
+S ac:Round 6|Alice in Borderland|FUBAR|Vikings|Vikings: Valhalla|Raising Dion|The Rain|O Último Reino|Barbarians|Warrior
+S an:Arcane|BoJack Horseman|Big Mouth|Castlevania|Castlevania: Noturno|Hilda|She-Ra e as Princesas do Poder|Carmen Sandiego|O Príncipe Dragão|(Des)encanto|Avatar: A Lenda de Aang|A Lenda de Korra|Kipo e os Animonstros|Caçadores de Trolls|Rick e Morty|Samurai de Olhos Azuis|O Clube das Winx|Ada Batista, Cientista|Final Space
+#Prime Video
+F ro:Minha Culpa|Sua Culpa|Nossa Culpa|Minha Culpa: Londres|Vermelho, Branco e Sangue Azul|Uma Ideia de Você|Cinderela (2021)|Upgraded: As Cores do Amor|After|After: Depois da Verdade|After: Depois do Desencontro|After: Depois da Promessa|After: Para Sempre|O Mapa das Pequenas Coisas Perfeitas|Belo Desastre|Belo Casamento|Segundas Intenções|Doentes de Amor|Sylvie's Love|Me Chame Pelo Seu Nome
+F ac:A Guerra do Amanhã|Matador de Aluguel|Sem Remorso|G20|Chefes de Estado|O Contador 2|Operação Natal|Guerra Sem Regras|Samaritano|Casamento Armado|Novocaine: À Prova de Dor|Playdate
+F co:Borat: Fita de Cinema Seguinte|Todo Mundo Fala Sobre Jamie|Um Pequeno Favor|Outro Pequeno Favor|Um Príncipe em Nova York 2|Minha Mãe Quer que Eu Case|Entrando Numa Fria|Ricky Stanicky|Meu Espião: Cidade Eterna|Clube da Luta para Meninas|American Pie
+F dr:O Som do Silêncio|Treze Vidas|Air: A História por Trás do Logo|Manchester à Beira-Mar|Uma Noite em Miami...|Ficção Americana|Apresentando os Ricardos|Querido Menino|Saltburn|O Reformatório Nickel|Bar Doce Lar|O Relatório|O Farol
+F te:Suspiria: A Dança do Medo|Dezesseis Facadas|Hereditário|Midsommar: O Mal Não Espera a Noite|A Bruxa|Boa Noite, Mamãe
+F fi:A Vastidão da Noite|Justiça Artificial|Devoradores de Estrelas|Interestelar
+S ac:The Boys|Gen V|Reacher|Citadel|Jack Ryan|A Lista Terminal|A Lista Terminal: Lobo Negro|Hanna|Hunters|Sr. & Sra. Smith|Cross|Ballard|Bosch|Bosch: Legado|Countdown|Butterfly|Motorheads|The Bondsman
+S ro:O Verão que Mudou Minha Vida|Maxton Hall: O Mundo Entre Nós|Modern Love|Segundas Intenções|Étoile|Outlander|Off Campus: Amores Improváveis
+S fa:O Senhor dos Anéis: Os Anéis de Poder|A Roda do Tempo|Belas Maldições|Carnival Row|Deuses Americanos|A Casa de David|Supernatural|Buffy: A Caça-Vampiros
+S fi:Fallout|Upload|The Expanse|The Man in the High Castle|Tales from the Loop|Periféricos|Outer Range|Paper Girls|Secret Level
+S dr:Daisy Jones & The Six|Mad Men|Dr. House|The Wilds: Vidas Selvagens|Os Horrores de Dolores Roach|Expats|Enxame|Spartacus|Dom|Manhãs de Setembro|Transparent
+S co:Maravilhosa Sra. Maisel|Fleabag|Jury Duty: Na Mira do Júri|The Office|Parks and Recreation|Todo Mundo Odeia o Chris|Seinfeld|Red Oaks|Young Sheldon|Overcompensating|Harlem|Eu, a Patroa e as Crianças
+S mi:Eu Sei o que Vocês Fizeram no Verão Passado|Gêmeas: Mórbida Semelhança|Homecoming: De Volta à Pátria|Mentirosos|Scarpetta|Pretty Little Liars|O Jogo da Mentira|Elementary|Jovem Sherlock|Mr. Robot
+S te:Them|O Exorcista: A Série|Bates Motel|Constantine|Hannibal
+S an:Invencível|A Lenda de Vox Machina|The Mighty Nein|Hazbin Hotel|Undone
+#HBO Max
+F fa:Harry Potter e a Pedra Filosofal|Harry Potter e a Câmara Secreta|Harry Potter e o Prisioneiro de Azkaban|Harry Potter e o Cálice de Fogo|Harry Potter e a Ordem da Fênix|Harry Potter e o Enigma do Príncipe|Harry Potter e as Relíquias da Morte: Parte 1|Harry Potter e as Relíquias da Morte: Parte 2|Animais Fantásticos e Onde Habitam|Animais Fantásticos: Os Crimes de Grindelwald|Animais Fantásticos: Os Segredos de Dumbledore|O Senhor dos Anéis: A Sociedade do Anel|O Senhor dos Anéis: As Duas Torres|O Senhor dos Anéis: O Retorno do Rei|O Hobbit: Uma Jornada Inesperada|O Hobbit: A Desolação de Smaug|O Hobbit: A Batalha dos Cinco Exércitos|A Fantástica Fábrica de Chocolate|Wonka|O Mágico de Oz|Um Filme Minecraft|A História Sem Fim
+F fi:Duna|Duna: Parte 2|Matrix|Matrix Reloaded|Matrix Revolutions|Matrix Resurrections|A Origem|Tenet|Blade Runner 2049|Gravidade|Mickey 17|Jogador Nº 1|Mad Max: Estrada da Fúria|Furiosa: Uma Saga Mad Max|Ela
+F te:It: A Coisa|It: Capítulo Dois|Invocação do Mal|Invocação do Mal 2|Invocação do Mal 3: A Ordem do Demônio|Invocação do Mal 4: O Último Ritual|Annabelle|Annabelle 2: A Criação do Mal|Annabelle 3: De Volta para Casa|A Freira|A Freira 2|A Hora do Mal|Premonição|Premonição 6: Laços de Sangue|Pecadores|Os Fantasmas se Divertem|Os Fantasmas Ainda se Divertem|O Iluminado|Doutor Sono|O Exorcista|A Morte do Demônio: A Ascensão
+F co:Barbie|Se Beber, Não Case!|Uma Linda Mulher|Podres de Ricos|A Nova Cinderela|Elf: Um Duende em Nova York|Projeto X: Uma Festa Fora de Controle|Família do Bagulho
+F ro:Como Eu Era Antes de Você|Nasce uma Estrela|Diário de uma Paixão|O Sol Também é uma Estrela|Tudo e Todas as Coisas|A Culpa é das Estrelas|Um Amor para Recordar|Casablanca|O Morro dos Ventos Uivantes (2026)
+F dr:F1: O Filme|Elvis|Uma Batalha Após a Outra|Um Sonho de Liberdade|À Espera de um Milagre|Os Bons Companheiros|O Grande Gatsby|Menina de Ouro|Sniper Americano|Os Infiltrados
+F ac:Godzilla vs. Kong|Kong: A Ilha da Caveira|Twisters|Megatubarão|300|Troia
+S fa:Game of Thrones|A Casa do Dragão|O Cavaleiro dos Sete Reinos|His Dark Materials: Fronteiras do Universo|The Nevers|True Blood
+S dr:Euphoria|Succession|The White Lotus|Chernobyl|Big Little Lies|Família Soprano|The Pitt|A Escuta|Sharp Objects: Objetos Cortantes|A Idade Dourada|Industry|Task: Unidade Especial|Band of Brothers|Beleza Fatal
+S te:The Last of Us|It: Bem-Vindos a Derry|Lovecraft Country
+S mi:True Detective|Mare of Easttown|The Undoing|Pretty Little Liars: Um Novo Pecado|The Flight Attendant|Perry Mason|A Amiga Genial
+S co:Friends|The Big Bang Theory|Two and a Half Men|Sex and the City|And Just Like That...|Hacks|A Vida Sexual das Universitárias|Barry|Veep|Gossip Girl|Gossip Girl: A Garota do Blog (2021)|The O.C.: Um Estranho no Paraíso
+S fi:Westworld|Duna: A Profecia|Raised by Wolves|Fringe|Station Eleven
+S an:Hora de Aventura|O Incrível Mundo de Gumball|Steven Universo|Apenas um Show|As Meninas Superpoderosas|O Laboratório de Dexter|Coragem, o Cão Covarde|Ben 10|KND: A Turma do Bairro|As Terríveis Aventuras de Billy e Mandy|A Mansão Foster para Amigos Imaginários|Scooby-Doo, Cadê Você?|Tom e Jerry|Looney Tunes|O Segredo Além do Jardim|Três Espiãs Demais
+#Telecine
+F dr:Ainda Estou Aqui|Que Horas Ela Volta?|Marte Um|Malês|Cinco Tipos de Medo|O Peso da Vitória|Intocáveis|Extraordinário|Sirât|Se Eu Tivesse Pernas, Eu Te Chutaria|O Retorno|Oppenheimer|O Lobo de Wall Street|Forrest Gump: O Contador de Histórias|Os Fabelmans|Green Book: O Guia|A Lista de Schindler|Uma Mente Brilhante|Conclave|O Brutalista|Hamnet: A Vida Antes de Hamlet|Clube da Luta|A Baleia
+F ac:Godzilla e Kong: O Novo Império|John Wick: De Volta ao Jogo|John Wick: Um Novo Dia para Matar|John Wick 3: Parabellum|John Wick 4: Baba Yaga|Bailarina|Velozes e Furiosos|Velozes & Furiosos 5: Operação Rio|Velozes & Furiosos 7|Velozes & Furiosos 9|Velozes & Furiosos 10|Top Gun: Ases Indomáveis|Top Gun: Maverick|Missão: Impossível|Missão: Impossível - Efeito Fallout|Missão: Impossível - Acerto de Contas|Missão: Impossível - O Acerto Final|O Dublê|Trem-Bala|Gladiador|Gladiador 2|Segurança em Risco|O Último Grande Assalto|Uncharted: Fora do Mapa|Bacurau|Transformers|Transformers: O Despertar das Feras|007: Operação Skyfall|007: Sem Tempo para Morrer|Bumblebee|Karatê Kid: Lendas
+F fi:Jurassic Park: O Parque dos Dinossauros|Jurassic World|Jurassic World: Reino Ameaçado|Jurassic World: Domínio|Jurassic World: Recomeço|De Volta para o Futuro|De Volta para o Futuro 2|De Volta para o Futuro 3|E.T.: O Extraterrestre|A Chegada
+F te:Um Lugar Silencioso|Um Lugar Silencioso: Parte II|Um Lugar Silencioso: Dia Um|Corra!|Nós|Não! Não Olhe!|O Telefone Preto|O Telefone Preto 2|M3GAN|M3GAN 2.0|Five Nights at Freddy's: O Pesadelo Sem Fim|Five Nights at Freddy's 2|Nosferatu|Herança de Narcisa|Fragmentado|Pânico|Pânico VI|Pânico 7|Sorria|Sorria 2
+F co:Bolão da Firma|O Urso do Pó Branco|Ghostbusters: Apocalipse de Gelo|Ghostbusters: Mais Além|Todo Poderoso|O Mentiroso|Missão Madrinha de Casamento|Ó Paí, Ó 2|O Rei da Internet|O Show de Truman|Debi & Lóide: Dois Idiotas em Apuros
+F fa:Dungeons & Dragons: Honra Entre Rebeldes|Como Treinar o Seu Dragão (2025)|A Múmia|Sonic: O Filme|Sonic 2: O Filme|Sonic 3: O Filme
+F ro:Cinquenta Tons de Cinza|Cinquenta Tons Mais Escuros|Cinquenta Tons de Liberdade|Crepúsculo|A Saga Crepúsculo: Lua Nova|A Saga Crepúsculo: Eclipse|A Saga Crepúsculo: Amanhecer - Parte 1|A Saga Crepúsculo: Amanhecer - Parte 2|É Assim que Acaba|Simplesmente Amor|Um Lugar Chamado Notting Hill|Orgulho e Preconceito
+F mu:Wicked|Wicked: Parte II|Mamma Mia! O Filme|Mamma Mia! Lá Vamos Nós de Novo|A Escolha Perfeita|A Escolha Perfeita 2|A Escolha Perfeita 3|Os Miseráveis|La La Land: Cantando Estações|Rocketman
+F an:Os Croods|Os Croods 2: Uma Nova Era|Shrek|Shrek 2|Shrek Terceiro|Shrek para Sempre|Gato de Botas|Gato de Botas 2: O Último Pedido|Kung Fu Panda|Kung Fu Panda 2|Kung Fu Panda 3|Kung Fu Panda 4|Madagascar|Madagascar 2|Madagascar 3: Os Procurados|Como Treinar o Seu Dragão|Como Treinar o Seu Dragão 2|Como Treinar o Seu Dragão 3|Meu Malvado Favorito|Meu Malvado Favorito 2|Meu Malvado Favorito 3|Meu Malvado Favorito 4|Minions|Minions 2: A Origem de Gru|Super Mario Bros.: O Filme|Super Mario Galaxy: O Filme|Sing: Quem Canta Seus Males Espanta|Sing 2|Pets: A Vida Secreta dos Bichos|Trolls|O Robô Selvagem|Os Caras Malvados|Os Caras Malvados 2|Megamente|Spirit: O Corcel Indomável|Bob Esponja: O Filme|Coraline e o Mundo Secreto|Miraculous World: Nova Iorque, Heróis Unidos|Miraculous World: Xangai, A Lenda de Ladydragon|Miraculous World: Paris, As Aventuras de Shadybug e Claw Noir
+#Globoplay
+S dr:Os Outros|Justiça|Justiça 2|Sob Pressão|Todas as Mulheres do Mundo|Onde Está Meu Coração|Verdades Secretas|Verdades Secretas II|Aruanas|Os Dias Eram Assim|Hebe|Guerreiros do Sol|Ilha de Ferro|Amores Roubados|Todas as Flores|Vicky e a Musa|Assédio|Fim
+S mi:Dupla Identidade
+S ro:Avenida Brasil|O Clone|Laços de Família|Mulheres Apaixonadas|Cheias de Charme|Totalmente Demais|Chocolate com Pimenta|Alma Gêmea|O Cravo e a Rosa|Êta Mundo Bom!|Senhora do Destino|A Favorita|Caminho das Índias|Pantanal|Renascer|Vai na Fé|Da Cor do Pecado|Cordel Encantado|Garota do Momento|Dona de Mim|Terra e Paixão|Celebridade|Malhação|Malhação: Viva a Diferença|Malhação Sonhos|Vale Tudo (2025)|As Five
+S co:A Grande Família|Os Normais|Sai de Baixo|Toma Lá, Dá Cá|Tapas & Beijos|A Diarista|Vai que Cola|Encantado's|Pé na Cova|Os Aspones|Chapa Quente|Rensga Hits!
+S fa:O Auto da Compadecida: A Série|Sítio do Picapau Amarelo|Vamp|O Beijo do Vampiro|Saramandaia|Hoje é Dia de Maria
+S te:Supermax|Desalma
+S an:Miraculous: As Aventuras de Ladybug
+F an:Miraculous World: Londres, Corrida Contra o Tempo
+#Brasileiros
+F co:O Auto da Compadecida|O Auto da Compadecida 2|Minha Mãe é uma Peça|Minha Mãe é uma Peça 2|Minha Mãe é uma Peça 3|Se Eu Fosse Você|Se Eu Fosse Você 2|De Pernas pro Ar|De Pernas pro Ar 2|De Pernas pro Ar 3|Até que a Sorte nos Separe|Até que a Sorte nos Separe 2|Os Farofeiros|Os Farofeiros 2|Loucas pra Casar|Meu Passado Me Condena|Vai que Cola: O Filme|Vai que Dá Certo|Tô Ryca!|Tô Ryca! 2|Um Suburbano Sortudo|Os Parças|Fala Sério, Mãe!|Minha Vida em Marte|Os Homens São de Marte... E é pra Lá que Eu Vou|Cilada.com|Muita Calma Nessa Hora|Os Normais: O Filme|Lisbela e o Prisioneiro|Saneamento Básico, o Filme|O Homem que Copiava|Meu Tio Matou um Cara|Modo Avião|Pai em Dobro|Ricos de Amor|Carlinhos & Carlão|Cinderela Pop|É Fada!|Dona Flor e Seus Dois Maridos|Dona Lurdes: O Filme|Minha Irmã e Eu|Caramelo|Ó Paí, Ó|Ó Paí, Ó 2|Bolão da Firma|O Palhaço|O Roubo da Taça|Tudo Bem no Natal que Vem|Um Tio Quase Perfeito|Didi, o Cupido Trapalhão
+F dr:Ainda Estou Aqui|O Agente Secreto|Cidade de Deus|Cidade dos Homens|Central do Brasil|Carandiru|Aquarius|O Som ao Redor|Que Horas Ela Volta?|Marte Um|Manas|O Último Azul|Vitória|Homem com H|Malês|Bingo: O Rei das Manhãs|Elis|Tim Maia|Somos Tão Jovens|Cazuza: O Tempo Não Para|Meu Nome Não é Johnny|2 Filhos de Francisco|Olga|Gonzaga: De Pai pra Filho|Nosso Lar|Nosso Lar 2: Os Mensageiros|Chico Xavier|A Vida Invisível|Mussum, o Filmis|Bicho de Sete Cabeças|Abril Despedaçado|Pixote: A Lei do Mais Fraco|Linha de Passe|Estômago|Medida Provisória|M8: Quando a Morte Socorre a Vida|Marighella|Pureza|7 Prisioneiros|Capitães da Areia|Era o Hotel Cambridge|Benzinho|Cinco Tipos de Medo|O Pagador de Promessas|Madame Satã|Baby|Motel Destino|Bruna Surfistinha
+F ro:Hoje Eu Quero Voltar Sozinho|As Melhores Coisas do Mundo|Antes que o Mundo Acabe|Ana e Vitória|Eduardo e Mônica|Faroeste Caboclo|Confissões de Adolescente|Depois do Universo|Meu Álbum de Amores|Todas as Canções de Amor|Praia do Futuro|Tatuagem|Alice & Só|Tudo por um Popstar|Diário de Intercâmbio
+F ac:Tropa de Elite|Tropa de Elite 2|Bacurau|Assalto ao Banco Central|2 Coelhos|Carga Máxima|O Doutrinador|Alemão
+F mi:A Menina que Matou os Pais|O Menino que Matou Meus Pais|A Menina que Matou os Pais: A Confissão|O Lobo Atrás da Porta
+F te:As Boas Maneiras|Morto Não Fala|O Animal Cordial|Medusa|À Meia-Noite Levarei Sua Alma|Mate-me Por Favor|Herança de Narcisa
+F fa:Turma da Mônica: Laços|Turma da Mônica: Lições|Turma da Mônica Jovem: Reflexos do Medo|Chico Bento e a Goiabeira Maraviósa|Detetives do Prédio Azul: O Filme|Castelo Rá-Tim-Bum: O Filme|O Menino Maluquinho|Tainá: Uma Aventura na Amazônia|Lua de Cristal|Xuxa e os Duendes|Pluft, o Fantasminha
+F an:O Menino e o Mundo|Uma História de Amor e Fúria|Tito e os Pássaros|Perlimps
+S dr:Senna|Irmandade|Coisa Mais Linda|Sintonia|DNA do Crime|Pedaço de Mim|Cidade de Deus: A Luta Não Para|Cangaço Novo|Dom|Manhãs de Setembro|Sob Pressão|Os Outros|Justiça|O Mecanismo|Todo Dia a Mesma Noite|Os Donos do Jogo|Raul Seixas: Eu Sou|Máscaras de Oxigênio (Não) Cairão Automaticamente|Emergência Radioativa|Beleza Fatal
+S mi:Bom Dia, Verônica|Cidade Invisível|Olhar Indiscreto|O Escolhido|Onisciente|Magnífica 70|Tremembé|Reencarne
+S fi:3%
+S co:Samantha!|Ninguém Tá Olhando|A Sogra que Te Pariu|Auto Posto|O Negócio|Eu, a Vó e a Boi|B.O.|Gaby Estrella
+S ro:De Volta aos 15|Temporada de Verão|Sem Filtro|Avenida Brasil|Malhação|Luz|Carrossel|Chiquititas|Cúmplices de um Resgate|As Aventuras de Poliana|Poliana Moça|Amor da Minha Vida
+S fa:Castelo Rá-Tim-Bum|Detetives do Prédio Azul|Sítio do Picapau Amarelo|Mundo da Lua|Bugados
+S an:Irmão do Jorel|Turma da Mônica|O Show da Luna!|Peixonauta|Menino Maluquinho: A Série|Super Drags|Historietas Assombradas (para Crianças Malcriadas)
+S te:Boca a Boca|Spectros
+F fi:Biônicos|O Homem do Futuro
+#Geração Z
+F co:Meninas Malvadas|Meninas Malvadas (2024)|Barbie|Todos Menos Você|Fora de Série|Clube da Luta para Meninas|Justiceiras|A Mentira|Superbad: É Hoje|Ela é o Cara|As Patricinhas de Beverly Hills|Garotas S.A.|10 Coisas que Eu Odeio em Você|De Repente 30|Legalmente Loira|Não é Mais um Besteirol Americano
+F dr:Lady Bird|As Vantagens de Ser Invisível|Oitava Série|Rivais|Tudo em Todo o Lugar ao Mesmo Tempo|Anora|Marty Supreme|Anos 90|Aftersun|Pobres Criaturas|Projeto Flórida|Priscilla|Bling Ring: A Gangue de Hollywood|Sociedade dos Poetas Mortos|Moonlight: Sob a Luz do Luar
+F ro:A Culpa é das Estrelas|Com Amor, Simon|A Cinco Passos de Você|Para Todos os Garotos que Já Amei|Minha Culpa|Crepúsculo|É Assim que Acaba|Se Não Fosse Você|Cidades de Papel|Amor & Outras Drogas|Me Chame Pelo Seu Nome|Vidas Passadas|Amores Materialistas|Simplesmente Acontece|A Última Música|Querido John|Se Eu Ficar|Adoráveis Mulheres|Orgulho e Preconceito|Ingresso para o Paraíso
+F fi:Jogos Vorazes|Jogos Vorazes: Em Chamas|Jogos Vorazes: A Esperança - Parte 1|Jogos Vorazes: A Esperança - O Final|Jogos Vorazes: A Cantiga dos Pássaros e das Serpentes|Jogos Vorazes: Amanhecer na Colheita|Divergente|Insurgente|Convergente|Maze Runner: Correr ou Morrer|Maze Runner: Prova de Fogo|Maze Runner: A Cura Mortal|Duna|Duna: Parte 2|O Doador de Memórias|Feios
+F te:Fale Comigo|M3GAN|X: A Marca da Morte|Pearl|MaXXXine|Morte Morte Morte|Garota Infernal|A Morte te Dá Parabéns|A Hora do Mal|Pecadores|Boneco do Mal|Verdade ou Desafio|Faça Ela Voltar|A Substância
+F an:Homem-Aranha no Aranhaverso|Homem-Aranha: Através do Aranhaverso|As Tartarugas Ninja: Caos Mutante|Guerreiras do K-Pop|Flow
+F fa:Percy Jackson e o Ladrão de Raios|Percy Jackson e o Mar de Monstros|Os Instrumentos Mortais: Cidade dos Ossos|Dezesseis Luas|As Crônicas de Nárnia: O Leão, a Feiticeira e o Guarda-Roupa|As Crônicas de Nárnia: Príncipe Caspian|As Crônicas de Nárnia: A Viagem do Peregrino da Alvorada|A Bússola de Ouro
+S dr:Euphoria|Riverdale|Skam|Skins: Juventude à Flor da Pele|Genera+ion|Gossip Girl|90210|One Tree Hill: Lances da Vida|The Fosters|Adolescência|Anne com um E|Dawson's Creek|All American|Quem é Você, Alasca?
+S ro:Heartstopper|O Verão que Mudou Minha Vida|Maxton Hall: O Mundo Entre Nós|XO, Kitty|Com Amor, Victor|Normal People|Conversas entre Amigos|Young Royals|De Volta aos 15|Tell Me Lies|Rivalidade Ardente
+S te:Wandinha|Stranger Things|Yellowjackets|Scream: A Série|Scream Queens|Chucky|Teen Wolf|Origem|School Spirits
+S fa:The Vampire Diaries|The Originals|Legacies|Shadowhunters: Caçadores de Sombras|O Mundo Sombrio de Sabrina|Reign|A Descoberta das Bruxas
+S mi:Elite|Outer Banks|Pretty Little Liars|Veronica Mars|Cruel Summer|Nancy Drew|Um de Nós Está Mentindo|Manual de Assassinato para Boas Garotas|Você
+S co:Sex Education|Eu Nunca...|Ginny e Georgia|Derry Girls|Reservation Dogs|Awkward.|Faking It|Community|Overcompensating|Adults
+S ac:Gen V|Manto e Adaga|Fugitivos|Round 6
+S fi:Ruptura|Pluribus|Orphan Black
+#Animes
+F an:A Viagem de Chihiro|Meu Amigo Totoro|O Castelo Animado|Princesa Mononoke|O Serviço de Entregas da Kiki|Ponyo: Uma Amizade que Veio do Mar|O Castelo no Céu|Vidas ao Vento|O Menino e a Garça|Túmulo dos Vagalumes|Sussurros do Coração|O Reino dos Gatos|O Conto da Princesa Kaguya|O Mundo dos Pequeninos|As Memórias de Marnie|Nausicaä do Vale do Vento|Porco Rosso|Your Name.|O Tempo com Você|Suzume|O Jardim das Palavras|5 Centímetros por Segundo|A Voz do Silêncio|Akira|Ghost in the Shell|Perfect Blue|Paprika|Crianças Lobo|A Garota que Conquistou o Tempo|Belle|Jujutsu Kaisen 0|Demon Slayer: Mugen Train - O Filme|Demon Slayer: Castelo Infinito|Chainsaw Man - O Filme: Arco da Reze|One Piece Film: Red|Dragon Ball Super: Broly|Dragon Ball Super: Super-Herói|Pokémon: O Filme|Look Back|Hello World|Quero Comer Seu Pâncreas
+S an:Naruto|Naruto Shippuden|Boruto|One Piece|Dragon Ball|Dragon Ball Z|Dragon Ball Super|Dragon Ball Daima|Attack on Titan|Demon Slayer|Jujutsu Kaisen|My Hero Academia|Death Note|Fullmetal Alchemist: Brotherhood|Hunter x Hunter|Chainsaw Man|Spy x Family|Tokyo Ghoul|Bleach|Bleach: Thousand-Year Blood War|Haikyu!!|Blue Lock|Kuroko no Basket|Black Clover|Fairy Tail|One Punch Man|Mob Psycho 100|Cowboy Bebop|Neon Genesis Evangelion|Sailor Moon|Sakura Card Captors|Cavaleiros do Zodíaco|Yu Yu Hakusho|InuYasha|Pokémon|Digimon Adventure|Yu-Gi-Oh!|Super Campeões|Sword Art Online|Re:Zero|Kaguya-sama: Love Is War|Toradora!|Your Lie in April|Ouran High School Host Club|Fruits Basket|Kimi ni Todoke|Nana|Violet Evergarden|Horimiya|My Dress-Up Darling|Oshi no Ko|Frieren e a Jornada para o Além|Solo Leveling|Dandadan|Kaiju No. 8|Sakamoto Days|Diários de uma Apotecária|Tokyo Revengers|Dr. Stone|The Promised Neverland|Vinland Saga|Made in Abyss|Code Geass|Steins;Gate|Assassination Classroom|JoJo's Bizarre Adventure|Soul Eater|Devilman Crybaby|Cyberpunk: Mercenários|Delicious in Dungeon|Ranma 1/2|Beastars|Aggretsuko|Komi Não Consegue se Comunicar|Black Butler|Banana Fish|Bungo Stray Dogs|Gachiakuta|Bocchi the Rock!
+#Doramas
+S ro:Rainha das Lágrimas|Pousando no Amor|Pretendente Surpresa|Beleza Verdadeira|Goblin|O que Houve com a Secretária Kim?|Vinte e Cinco, Vinte e Um|Hometown Cha-Cha-Cha|Sorriso Real|Adorável Corredora|Meu Demônio Favorito|Alquimia das Almas|Boys Over Flowers|Os Herdeiros|Descendentes do Sol|W: Dois Mundos|Nosso Eterno Verão|Doutores em Crise|Love Alarm|Se a Vida Te Der Tangerinas...|Strong Girl Bong-soon|Mr. Queen|Meu ID é Gangnam Beauty|A Lenda do Mar Azul|Uma Dose Diária de Sol
+S dr:Tudo Bem Não Ser Normal|Itaewon Class|Uma Advogada Extraordinária|Reply 1988|Hospital Playlist|Start-Up|A Lição|Mr. Sunshine|Move to Heaven|Sky Castle
+S ac:Vincenzo|Round 6|Healer|Cães de Caça|My Name|Taxi Driver
+S te:All of Us Are Dead|Kingdom|Sweet Home|Profecia do Inferno|A Criatura de Gyeongseong|Parasyte: The Grey
+F dr:Parasita|A Garota do Século 20|Sintonizada em Você
+F ac:Invasão Zumbi|Oldboy|#Alive|A Vilã
+F te:O Lamento|O Hospedeiro
+#Clássicos
+F co:Curtindo a Vida Adoidado|Clube dos Cinco|Gatinhas e Gatões|A Garota de Rosa-Shocking|Uma Babá Quase Perfeita|O Máskara|Ace Ventura: Um Detetive Diferente|Quero Ser Grande|Dirty Dancing: Ritmo Quente|As Branquelas|Todo Mundo em Pânico|Click|Como se Fosse a Primeira Vez|O Feitiço do Tempo|Mudança de Hábito|Mudança de Hábito 2|Os Caça-Fantasmas|A Família Addams|A Família Addams 2|Os Batutinhas|Matilda|Beethoven: O Magnífico
+F mu:Grease: Nos Tempos da Brilhantina|A Noviça Rebelde|Cantando na Chuva|Footloose|Flashdance|Moulin Rouge: Amor em Vermelho|Hairspray: Em Busca da Fama|Chicago|Burlesque|The Rocky Horror Picture Show
+F dr:O Poderoso Chefão|O Poderoso Chefão: Parte II|Pulp Fiction: Tempo de Violência|Taxi Driver: Motorista de Táxi|Rocky: Um Lutador|Cinema Paradiso|A Vida é Bela|À Procura da Felicidade|O Resgate do Soldado Ryan|Psicopata Americano|Scarface|Laranja Mecânica|O Pianista|Cisne Negro|Garota, Interrompida|Gênio Indomável|Sempre ao Seu Lado|Marley & Eu
+F ro:Ghost: Do Outro Lado da Vida|Romeu + Julieta|Bonequinha de Luxo|E o Vento Levou|Antes do Amanhecer|Antes do Pôr do Sol|Antes da Meia-Noite|Brilho Eterno de uma Mente sem Lembranças|O Fabuloso Destino de Amélie Poulain|O Segredo de Brokeback Mountain|500 Dias com Ela|P.S. Eu Te Amo
+F mi:Seven: Os Sete Crimes Capitais|Garota Exemplar|Ilha do Medo|O Silêncio dos Inocentes|Psicose|Janela Indiscreta|Um Corpo que Cai|Entre Facas e Segredos|Os Suspeitos|O Sexto Sentido|Zodíaco|Amnésia|Truque de Mestre|Prenda-me Se For Capaz|O Grande Truque|Millennium: Os Homens que Não Amavam as Mulheres
+F te:Halloween: A Noite do Terror|A Hora do Pesadelo|Sexta-Feira 13|O Massacre da Serra Elétrica|Poltergeist: O Fenômeno|Carrie, a Estranha|O Bebê de Rosemary|Jogos Mortais|O Chamado|O Grito|Atividade Paranormal|Sobrenatural|A Entidade|Os Outros|Jovens Bruxas|Brinquedo Assassino|Tubarão|Alien: O Oitavo Passageiro
+F ac:Kill Bill: Volume 1|Kill Bill: Volume 2|Duro de Matar|O Exterminador do Futuro|O Exterminador do Futuro 2: O Julgamento Final|Predador|Velocidade Máxima|Karatê Kid|Bastardos Inglórios|Django Livre|O Quinto Elemento|Os Goonies
+F fa:Edward Mãos de Tesoura|A Noiva Cadáver|Jumanji|Jumanji: Bem-Vindo à Selva|Jumanji: Próxima Fase|Labirinto: A Magia do Tempo|Da Magia à Sedução|Stardust: O Mistério da Estrela|Convenção das Bruxas
+S co:Friends|Um Maluco no Pedaço|Todo Mundo Odeia o Chris|Seinfeld|Chaves|Chapolin|Três É Demais|A Feiticeira|Jeannie é um Gênio|Punky, a Levada da Breca|Alf, o ETeimoso|Arnold|Kenan & Kel
+S mi:Arquivo X|Twin Peaks|Sherlock|Prison Break|Dexter|CSI: Investigação Criminal|Criminal Minds|The Mentalist|Law & Order: SVU|Castle|Desperate Housewives
+S fa:Charmed|Buffy: A Caça-Vampiros|Xena: A Princesa Guerreira|Hércules: A Lendária Jornada|Supernatural|Doctor Who
+#Nickelodeon
+S co:iCarly|Brilhante Victória|Sam & Cat|Drake & Josh|Zoey 101|Kenan & Kel|Henry Danger|Danger Force|The Thundermans|Big Time Rush|Game Shakers|True Jackson|Manual de Sobrevivência Escolar do Ned|Nicky, Ricky, Dicky & Dawn|Isa TKM
+S an:Bob Esponja Calça Quadrada|Os Padrinhos Mágicos|As Aventuras de Jimmy Neutron, o Menino Gênio|Danny Phantom|Rugrats: Os Anjinhos|Hey Arnold!|The Loud House|CatDog|Os Castores Pirados|My Life as a Teenage Robot|Avatar: A Lenda de Aang|A Lenda de Korra|Os Pinguins de Madagascar
+S fa:H2O: Meninas Sereias|Mako Mermaids: Uma Aventura das H2O
+</script>
+
+<!-- Streaming conferido para o Brasil em dezembro de 2026 -->
+<script type="text/plain" id="conferidos">
+F Netflix:Miraculous: As Aventuras de Ladybug - O Filme|Um Sonho de Liberdade|Homem-Aranha: Através do Aranhaverso|O Robô Selvagem|O Senhor dos Anéis: A Sociedade do Anel|Parasita|Clube da Luta|A Viagem de Chihiro|Guerreiras do K-Pop|O Castelo Animado|Shrek|Homem-Aranha: Longe de Casa|Missão: Impossível - O Acerto Final|Kill Bill: Volume 1|Invasão Zumbi|Gente Grande|Scarface|Os Infiltrados|O Sexto Sentido|Furiosa: Uma Saga Mad Max|Shrek Terceiro
+S Netflix:The Mentalist|Law & Order: SVU|Dr. House|The Good Doctor|Breaking Bad|Os Jovens Titãs em Ação!|The Office|Spartacus|Rick e Morty|Friends|Smallville|The Flash|The Walking Dead|Vikings|The Vampire Diaries|Stranger Things|Outer Banks|Suits: Homens de Terno|Outlander|Young Sheldon|One Tree Hill: Lances da Vida|Naruto Shippuden|Hunter x Hunter|Peaky Blinders|Ranma 1/2|Better Call Saul|Lúcifer|Riverdale|Pokémon|O Agente Noturno|Jujutsu Kaisen|Diários de uma Apotecária|Seinfeld|Gossip Girl|JoJo's Bizarre Adventure|Neon Genesis Evangelion|Você|Sandman|Frieren e a Jornada para o Além|Avatar: O Último Mestre do Ar|Fullmetal Alchemist: Brotherhood
+F HBO Max:Um Sonho de Liberdade|Interestelar|Homem-Aranha: De Volta ao Lar|Batman: O Cavaleiro das Trevas|A Origem|Harry Potter e a Pedra Filosofal|Homem-Aranha|Matrix|Duna: Parte 2|Da Magia à Sedução|O Senhor dos Anéis: O Retorno do Rei|À Espera de um Milagre|Harry Potter e as Relíquias da Morte: Parte 2|O Senhor dos Anéis: A Sociedade do Anel|Homem-Aranha 3|Harry Potter e as Relíquias da Morte: Parte 1|Duna|O Espetacular Homem-Aranha|Harry Potter e a Câmara Secreta|Batman: O Cavaleiro das Trevas Ressurge|Seven: Os Sete Crimes Capitais|Harry Potter e o Cálice de Fogo|Coringa|Mad Max: Estrada da Fúria|Django Livre|Blade Runner 2049|O Senhor dos Anéis: As Duas Torres|Harry Potter e o Prisioneiro de Azkaban|Invocação do Mal|Uma Batalha Após a Outra|Pecadores|A Substância|O Espetacular Homem-Aranha 2|Um Filme Minecraft|Troia|A Hora do Mal|Harry Potter e a Ordem da Fênix|Harry Potter e o Enigma do Príncipe|Meu Malvado Favorito|Gente Grande|Batman Begins|As Branquelas|Os Bons Companheiros|O Iluminado|Barbie|Aquaman 2: O Reino Perdido|Adão Negro|A Chegada|Furiosa: Uma Saga Mad Max|Diário de uma Paixão|Se Beber, Não Case!|A Noiva Cadáver|O Homem de Aço|Premonição 6: Laços de Sangue|Invocação do Mal 4: O Último Ritual
+S HBO Max:The Mentalist|Dr. House|Supernatural|Game of Thrones|Os Jovens Titãs em Ação!|The Office|Rick e Morty|Friends|Smallville|A Casa do Dragão|Apenas um Show|The Vampire Diaries|Família Soprano|Hora de Aventura|Arrow|Young Sheldon|Gilmore Girls|The Pitt|Two and a Half Men|Jujutsu Kaisen|Pretty Little Liars|As Meninas Superpoderosas|Diários de uma Apotecária|Gossip Girl|JoJo's Bizarre Adventure|A Escuta|Euphoria|Frieren e a Jornada para o Além|True Detective|Gotham
+F Telecine:Batman: O Cavaleiro das Trevas|A Origem|Matrix|Parasita|Clube da Luta|Gladiador|A Lista de Schindler|Mad Max: Estrada da Fúria|Shrek|De Volta para o Futuro|Gato de Botas 2: O Último Pedido|Meu Malvado Favorito|Intocáveis|Corra!|Scarface|Batman Begins|Os Infiltrados|Bastardos Inglórios|John Wick 4: Baba Yaga|O Iluminado|A Múmia|Kung Fu Panda|Diário de uma Paixão|Os Caras Malvados|Orgulho e Preconceito|Madagascar|Shrek Terceiro|Miraculous World: Paris, As Aventuras de Shadybug e Claw Noir
+F Globoplay:Matrix|Mad Max: Estrada da Fúria|De Volta para o Futuro|Meu Malvado Favorito|Batman Begins|Kung Fu Panda|Miraculous World: Paris, As Aventuras de Shadybug e Claw Noir|Miraculous World: Londres, Corrida Contra o Tempo
+S Globoplay:Law & Order: SVU|The Good Doctor|CSI: Investigação Criminal|Malhação|Origem|Miraculous: As Aventuras de Ladybug|Jujutsu Kaisen|Sítio do Picapau Amarelo
+F Crunchyroll:Demon Slayer: Castelo Infinito|Chainsaw Man - O Filme: Arco da Reze
+S Crunchyroll:Re:Zero|Naruto Shippuden|Hunter x Hunter|Jujutsu Kaisen|Dragon Ball Z|Diários de uma Apotecária|JoJo's Bizarre Adventure|Frieren e a Jornada para o Além|Fullmetal Alchemist: Brotherhood|Kaiju No. 8
+</script>
+
+<script>
+const $=id=>document.getElementById(id);
+const CHAVE="cineverse.favoritos.v1",CHAVE_TEMA="cineverse.tema";
+const GEN={ac:"Ação",co:"Comédia",ro:"Romance",dr:"Drama",te:"Terror",fi:"Ficção científica",fa:"Fantasia",an:"Animação",mi:"Suspense",mu:"Musical"};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+// "Ginny & Georgia", "ginny georgia" e "Ginny e Georgia" viram a mesma coisa
+const limpa=s=>s.normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/ ao quadrado/g,"2").split(/[^a-z0-9]+/).filter(w=>w&&w!=="e"&&w!=="and").join(" ")||s.trim().toLowerCase();
+const le=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const chave=i=>i.type+"|"+limpa(i.title);
+const MEU="Adicionados por mim",CHAVE_QUERO="cineverse.quero.v1",CHAVE_MEUS="cineverse.meus.v1";
+
+/* ---------- catálogo ---------- */
+const mapa=new Map(),COL={};
+{let c;for(const l of $("catalogo").textContent.trim().split("\n")){
+  if(l[0]==="#"){c=l.slice(1);COL[c]=[];continue}
+  const p=l.indexOf(":"),type=l[0]==="F"?"Filme":"Série",g=l.slice(2,4);
+  for(const title of l.slice(p+1).split("|")){
+    const k=type+"|"+limpa(title);let it=mapa.get(k);
+    if(!it)mapa.set(k,it={title,type,g,cols:[],busca:limpa(title)});
+    if(!it.cols.includes(c)){it.cols.push(c);COL[c].push(it)}
+  }}}
+let TUDO=[...mapa.values()];
+/* ---------- onde assistir no Brasil ---------- */
+const SERV=["Netflix","Prime Video","Disney+","HBO Max","Globoplay","Telecine","Paramount+","Apple TV","Crunchyroll"];
+const COMCOL=SERV.filter(x=>COL[x]),COL0=Object.fromEntries(Object.entries(COL).map(([k,l])=>[k,[...l]])),CONF=new Map();
+for(const l of $("conferidos").textContent.trim().split("\n")){const p=l.indexOf(":"),sv=l.slice(2,p);for(const title of l.slice(p+1).split("|")){const k=chave({type:l[0]==="F"?"Filme":"Série",title});CONF.set(k,[...(CONF.get(k)||[]),sv])}}
+for(const[k,i]of mapa){
+  i.base=i.cols;const palpite=SERV.filter(x=>i.base.includes(x)||x==="Disney+"&&["Disney","Star Wars"].some(c=>i.base.includes(c))),c=CONF.get(k);
+  // Prime Video e Disney+ não entraram na conferência, então o que havia deles continua
+  i.onde0=c?SERV.filter(x=>c.includes(x)||["Prime Video","Disney+"].includes(x)&&palpite.includes(x)):palpite;i.conf=!!c;
+}
+function aplicaOnde(){
+  const meu=new Map(D.onde.map(o=>[chave(o),o.onde]));
+  for(const[k,i]of mapa){const m=meu.get(k);i.onde=m||i.onde0||[];i.fonte=m?"voce":i.conf?"conf":"";i.cols=i.meu?[MEU]:[...i.base.filter(c=>!COMCOL.includes(c)),...COMCOL.filter(c=>i.onde.includes(c))]}
+  for(const c of COMCOL){const antes=new Set(COL0[c]);COL[c]=[...COL0[c].filter(i=>i.onde.includes(c)),...[...mapa.values()].filter(i=>!antes.has(i)&&i.onde.includes(c))]}
+}
+
+/* ---------- sorteio com semente (muda a cada dia) ---------- */
+const semente=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0};
+const rng=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const embaralha=(l,r)=>{l=[...l];for(let i=l.length-1;i>0;i--){const j=r()*(i+1)|0;[l[i],l[j]]=[l[j],l[i]]}return l};
+const hoje=new Date(),DIA=hoje.getFullYear()+"-"+hoje.getMonth()+"-"+hoje.getDate();
+
+/* ---------- cartazes desenhados: [fundo, forma 1, forma 2, letra] ---------- */
+const PAL=[["#10243e","#e4572e","#f3a712","#fff3dc"],["#f3c623","#d7263d","#1b1b3a","#1b1b3a"],["#3d0c11","#d80032","#f78ca2","#ffe9e4"],["#0b3c49","#16b981","#efea5a","#f4fff2"],["#f7d6e0","#e0457b","#5b2a86","#3c1361"],["#1b1436","#7d53de","#ff9b71","#f6efff"],["#d9f0ff","#0077b6","#ff6b35","#03263d"],["#141012","#a30b0b","#e8dcc0","#f7ecd6"],["#0a1f14","#2d8a5f","#b5e6a2","#eafff3"],["#ff7a45","#7a1f3d","#ffe0b8","#2e1220"],["#241623","#c9b458","#3c7e86","#f8f3dc"],["#004e64","#00a5cf","#ffbf69","#eafaff"]];
+const PG={ac:[0,1,9,2,11],co:[1,4,6,9,3],ro:[4,2,5,9,10],dr:[0,10,11,6,8],te:[7,2,8,5],fi:[5,11,0,3],fa:[5,8,10,3,11],an:[6,1,3,4,11,9],mi:[10,7,0,8],mu:[5,4,2,1,3]};
+function desenho(g,r,[f,a,b]){
+  const n=(x,y)=>+(x+r()*(y-x)).toFixed(1),R=(x,y)=>Math.floor(n(x,y+1)),v=r()<.5;let o="";
+  const c=(x,y,z,k,e="")=>`<circle cx="${x}" cy="${y}" r="${z}" fill="${k}" ${e}/>`,p=(d,k,e="")=>`<path d="${d}" fill="${k}" ${e}/>`;
+  const estrelas=(q,k)=>{for(let i=0;i<q;i++)o+=c(n(0,200),n(0,210),n(.6,2),k)};
+  const montes=(y,k,amp,e="")=>{let d=`M0 300V${y}`;for(let x=0;x<200;x+=50)d+=`L${x+25} ${n(y-amp,y-amp/3)}L${x+50} ${n(y-8,y+12)}`;o+=p(d+"V300Z",k,e)};
+  const colinas=(y,k)=>{o+=p(`M0 300V${y}Q${n(30,70)} ${y-n(25,60)} 105 ${y}T200 ${y-n(0,20)}V300Z`,k)};
+  if(g==="ac"){
+    const x=n(50,150),y=n(80,140);
+    if(v){const q=R(9,14);for(let i=0;i<q;i++){const t=i/q*6.283,w=3.14/q;o+=p(`M${x} ${y}L${x+400*Math.cos(t)} ${y+400*Math.sin(t)}L${x+400*Math.cos(t+w)} ${y+400*Math.sin(t+w)}Z`,a)}o+=c(x,y,n(30,46),b)}
+    else{for(let i=0;i<7;i++){const t=i*34-30+n(-8,8),w=n(6,24);o+=p(`M${t+90} -10h${w}L${t+w-40} 310h${-w}Z`,i%3?a:b)}o+=c(x,y,n(26,40),f)}
+  }else if(g==="co"){
+    o+=c(n(20,90),n(40,110),n(60,90),a)+c(n(120,190),n(120,200),n(45,75),b);
+    if(v)o+=p(`M40 ${n(110,130)}Q100 ${n(180,210)} 160 ${n(110,130)}Z`,f);
+    for(let i=0;i<16;i++)o+=`<rect x="${n(0,195)}" y="${n(0,240)}" width="5" height="13" rx="2" fill="${[a,b,f][i%3]}" transform="rotate(${R(0,180)} 100 130)"/>`;
+  }else if(g==="ro"){
+    if(v){const x=n(84,116);for(const[i,k]of[[1.5,a],[1.05,f],[.68,b]].entries())o+=`<path transform="translate(${x} 112) scale(${k[0]})" d="M0 52C-70 8-46-46-14-40-4-38 0-28 0-24 0-28 4-38 14-40 46-46 70 8 0 52Z" fill="${k[1]}"/>`}
+    else{const y=n(90,130);o+=c(74,y,52,a)+c(128,y+n(-14,14),52,b,'fill-opacity=".82"');for(let i=0;i<5;i++)o+=`<path d="M0 ${200+i*13}q25 -12 50 0t50 0 50 0 50 0" fill="none" stroke="${i%2?b:a}" stroke-width="3"/>`}
+  }else if(g==="dr"){
+    if(v){const x=n(60,140);o+=c(x,120,n(52,70),b);for(let i=0;i<7;i++)o+=`<rect y="${112+i*13}" width="200" height="${2+i*1.4}" fill="${f}"/>`;colinas(n(195,215),a)}
+    else{const q=R(5,8),e=R(1,q-2);for(let i=0;i<q;i++)o+=`<rect x="${i*200/q}" y="${n(0,90)}" width="${200/q-4}" height="300" fill="${i===e?b:a}" fill-opacity="${i===e?1:(.35+i/q*.6).toFixed(2)}"/>`;o+=c((e+.5)*200/q,n(30,50),13,b)}
+  }else if(g==="te"){
+    if(v){o+=c(n(60,140),n(85,115),n(48,64),b);for(let i=0;i<9;i++){const x=i*25-6+n(-5,5);o+=p(`M${x} 300L${x+n(8,16)} ${n(110,190)}L${x+28} 300Z`,i%2?f:a)}}
+    else{const y=n(100,125);o+=p(`M8 ${y}Q100 ${y-90} 192 ${y}Q100 ${y+90} 8 ${y}Z`,b)+c(100,y,38,a)+`<ellipse cx="100" cy="${y}" rx="7" ry="32" fill="${f}"/>`;for(let i=0;i<8;i++){const x=n(4,190);o+=p(`M${x} 0h9l-4.500 ${n(20,60)}Z`,a)}}
+  }else if(g==="fi"){
+    estrelas(34,b);const x=n(60,140),y=n(85,125),z=n(38,54);
+    if(v){o+=c(x,y,z,a)+`<ellipse cx="${x}" cy="${y}" rx="${z*1.8}" ry="${z*.38}" fill="none" stroke="${b}" stroke-width="6" transform="rotate(${R(-30,-8)} ${x} ${y})"/>`+p(`M${x-z} ${y}A${z} ${z} 0 0 1 ${x+z} ${y}Z`,a,`transform="rotate(${R(-30,-8)} ${x} ${y})"`)}
+    else{o+=c(100,150,z+22,b)+`<rect y="158" width="200" height="142" fill="${f}"/>`;for(let i=-9;i<10;i++)o+=`<path d="M100 158L${100+i*52} 300" stroke="${a}" stroke-width="1.6"/>`;for(let i=0;i<8;i++)o+=`<path d="M0 ${158+i*i*2.600}H200" stroke="${a}" stroke-width="1.600"/>`}
+  }else if(g==="fa"){
+    estrelas(18,b);const x=n(50,150);o+=c(x,68,30,b)+(v?c(x+13,60,27,f):"");montes(178,a,80,'fill-opacity=".6"');montes(222,a,60);
+    if(!v){const t=n(50,110);o+=`<g fill="${f}">`+[0,22,44].map((d,i)=>{const h=i===1?62:42;return`<rect x="${t+d}" y="${222-h}" width="15" height="90"/><path d="M${t+d-3} ${222-h}h21l-10.500 -24Z"/>`}).join("")+"</g>"}
+  }else if(g==="an"){
+    const x=n(45,155),y=n(65,95);if(v)for(let i=0;i<12;i++)o+=`<rect x="${x-4}" y="${y-66}" width="8" height="24" rx="4" fill="${b}" transform="rotate(${i*30} ${x} ${y})"/>`;
+    o+=c(x,y,34,b);const h=n(120,150);for(const[d,z]of[[0,16],[20,22],[44,15]])o+=c(x>100?30+d:120+d,h,z,"#fff",'fill-opacity=".85"');colinas(n(175,190),a);colinas(n(215,232),b);
+  }else if(g==="mi"){
+    if(v){for(let i=0;i<11;i++)o+=p(`M0 ${i*22-10}L200 ${i*22-44}v${n(8,13)}L0 ${i*22+3}Z`,i%4===1?b:a);o+=c(n(70,130),110,30,f)+p("M"+n(76,90)+" 210L"+n(96,102)+" 118h10L"+n(118,130)+" 210Z",f)}
+    else{const x=n(70,130),y=n(95,125);for(let i=6;i>0;i--)o+=c(x+(i%2?4:-4),y,i*19,i%2?a:f);o+=c(x,y,10,b)}
+  }else{
+    if(v){const x=n(60,140);for(let i=7;i>0;i--)o+=c(x,115,i*14,i%2?a:f);o+=c(x,115,24,b)+c(x,115,5,f)}
+    else{for(let i=0;i<11;i++){const h=n(30,170);o+=`<rect x="${7+i*17.200}" y="${125-h/2}" width="11" height="${h}" rx="5.500" fill="${i%3===1?b:a}"/>`}}
+  }
+  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice"><rect width="200" height="300" fill="${f}"/>${o}</svg>`;
+}
+const LARG={ac:.46,co:.62,ro:.52,dr:.55,te:.43,fi:.86,fa:.72,an:.56,mi:.58,mu:.6};
+const semArte=it=>semente(it.type+"|"+it.title+(it.v?"#"+it.v:""));
+const paleta=it=>{const g=it.g||"dr",l=PG[g];return PAL[l[semArte(it)%l.length]]};
+function poster(it,cls=""){
+  const d=el("div","poster "+cls);
+  if(it.cover){const i=el("img");i.src=it.cover;i.alt="";d.append(i);return d}
+  const g=it.g||"dr",s=semArte(it),pal=paleta(it),r=rng(s);
+  d.style.backgroundImage=`url("data:image/svg+xml,${encodeURIComponent(desenho(g,r,pal))}")`;
+  d.style.setProperty("--pb",pal[0]);d.style.setProperty("--pt",pal[3]);
+  let t=it.title,sub="";const m=t.match(/^(.{2,}?)(?:: | - )(.+)$/);if(m){t=m[1];sub=m[2]}
+  const w=Math.max(...t.split(/[\s-]+/).map(x=>x.length)),k=LARG[g];
+  const n=el("span","nome g-"+g+(g!=="fa"&&g!=="mi"&&s%5===0?" topo":""));
+  n.style.setProperty("--fs",Math.min(25,80/(w*k),Math.sqrt(80*58/(t.length*k*1.15))).toFixed(1));
+  n.append(el("b","",t));if(sub)n.append(el("i","",sub));d.append(n);return d;
+}
+
+/* ---------- favoritos ---------- */
+const leLista=k=>{try{const d=JSON.parse(le(k));return Array.isArray(d)?d:[]}catch(e){return[]}};
+let D={favs:leLista(CHAVE),quero:leLista(CHAVE_QUERO),meus:leLista(CHAVE_MEUS),onde:leLista("cineverse.onde.v1")};
+const NOMES={favs:CHAVE,quero:CHAVE_QUERO,meus:CHAVE_MEUS,onde:"cineverse.onde.v1"};
+const doCat=i=>mapa.get(chave(i));
+const comGen=f=>{const c=doCat(f);return{...f,g:c?.g||f.g||Object.keys(GEN)[semente(f.title)%10],v:c?.v||0,cover:f.cover||c?.cover||"",cols:c?.cols||[]}};
+const achaFav=it=>D.favs.find(f=>chave(f)===chave(it));
+const quer=it=>D.quero.some(q=>chave(q)===chave(it));
+// Títulos adicionados entram no catálogo. Se uma atualização trouxer o mesmo título, fica um só.
+function juntaMeus(){
+  for(const[k,i]of mapa)if(i.meu)mapa.delete(k);
+  for(const f of[...D.favs,...D.quero])if(!doCat(f)&&!D.meus.some(m=>chave(m)===chave(f)))D.meus.push({title:f.title,type:f.type,g:f.g||Object.keys(GEN)[semente(f.title)%10],v:0,cover:f.cover||""});
+  COL[MEU]=[];
+  for(const m of D.meus){const c=doCat(m);if(c){if(m.cover)c.cover=m.cover;continue}const i={...m,meu:true,cols:[MEU],busca:limpa(m.title)};mapa.set(chave(m),i);COL[MEU].unshift(i)}
+  aplicaOnde();TUDO=[...mapa.values()];
+}
+function grava(n){
+  const velho=D;
+  try{for(const k in n)localStorage.setItem(NOMES[k],JSON.stringify(n[k]));D={...D,...n};juntaMeus();return true}
+  catch(e){for(const k in n)try{localStorage.setItem(NOMES[k],JSON.stringify(velho[k]))}catch(x){}return false}
+}
+juntaMeus();
+function card(it,nota){
+  const f=achaFav(it),v=f?comGen(f):comGen(it),b=el("button","card"),p=poster(v);
+  if(f&&!nota)p.append(el("span","selo",f.rating+"★"));else if(!f&&quer(it))p.append(el("span","selo q","VER"));
+  b.append(p,el("span","cap",it.title));
+  const s=el("small",nota?"est":"",nota?"★".repeat(f.rating):it.type);if(nota)s.setAttribute("aria-label",f.rating+" de 5 estrelas");b.append(s);
+  b.onclick=()=>abre(v);return b;
+}
+
+/* ---------- início ---------- */
+let destaque,ladoE,ladoD;const sorte=rng(semente(DIA+"destaque"));
+function sorteia(r,anima){
+  const l=TUDO.filter(i=>!achaFav(i)),pega=()=>l[r()*l.length|0]||TUDO[r()*TUDO.length|0];
+  destaque=pega();ladoE=pega();ladoD=pega();mostraDestaque();
+  if(anima){const q=$("leque");q.classList.remove("novo");void q.offsetWidth;q.classList.add("novo")}
+}
+function mostraDestaque(){
+  const b=el("button","frente");b.setAttribute("aria-label","Abrir "+destaque.title);b.append(poster(destaque));b.onclick=()=>abre(destaque);
+  $("leque").replaceChildren(poster(ladoE,"lado e"),poster(ladoD,"lado d"),b);
+  $("hTit").textContent=destaque.title;$("hInfo").textContent=destaque.type+" · "+GEN[destaque.g]+(destaque.onde.length?" · "+destaque.onde.join(", "):"");
+  $("hero").style.setProperty("--glow",paleta(destaque)[1]);
+  $("hQuero").textContent=quer(destaque)?"✓ Quero ver":"Quero ver";
+}
+function fila(nome,itens,ver){
+  const s=el("div","fila"),h=el("header","pad"),t=el("div","trilho");h.append(el("h2","",nome));
+  if(ver){const b=el("button","","Ver tudo");b.setAttribute("aria-label","Ver tudo de "+nome);b.onclick=ver;h.append(b)}
+  t.append(...itens.map(i=>card(i)));s.append(h,t);return s;
+}
+const HUMOR={co:"Para rir alto",te:"Para ver de luz acesa",ro:"Para suspirar",mi:"Para desconfiar de todo mundo",dr:"Para chorar um pouquinho",ac:"Para não piscar",an:"Para voltar a ser criança",fa:"Para fugir deste mundo",fi:"Para ir ao futuro",mu:"Para cantar junto"};
+function pintaInicio(){
+  const r=rng(semente(DIA)),a=embaralha(Object.keys(COL).filter(c=>c!==MEU),r),b=embaralha(Object.keys(HUMOR),r),out=[];
+  if(D.quero.length)out.push(fila("Quero ver",D.quero.slice(0,12),()=>{aba="quero";pintaFavs();vai("favoritos")}));
+  if(D.favs.length)out.push(fila("Seus favoritos",D.favs.slice(0,12),()=>{aba="favs";pintaFavs();vai("favoritos")}));
+  for(let i=0;i<5;i++){
+    out.push(fila(a[i],embaralha(COL[a[i]],r).slice(0,12),()=>filtra({col:a[i]})));
+    out.push(fila(HUMOR[b[i]],embaralha(TUDO.filter(x=>x.g===b[i]),r).slice(0,12),()=>filtra({gen:b[i]})));
+  }
+  $("filas").replaceChildren(...out);
+}
+
+/* ---------- busca que perdoa erros ---------- */
+// som aproximado: "gini" = "ginny", "istranger" ~ "stranger", "fenix" = "phoenix"
+const som=w=>w.replace(/ph/g,"f").replace(/sh|ch/g,"x").replace(/y/g,"i").replace(/w/g,"v").replace(/[ckq]+/g,"k").replace(/z/g,"s").replace(/h/g,"").replace(/(.)\1+/g,"$1");
+// quantas letras é preciso trocar, tirar, pôr ou inverter
+function dist(a,b,max){
+  if(Math.abs(a.length-b.length)>max)return 9;
+  let p2,p=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){const c=[i];let m=i;
+    for(let j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])c[j]=Math.min(c[j],p2[j-2]+1);m=Math.min(m,c[j])}
+    if(m>max)return 9;p2=p;p=c}
+  return p[b.length];
+}
+const folga=n=>n<4?0:n<7?1:n<9?2:3,LIGA=new Set("a o os as de do da dos das um uma no na the of to que em com".split(" "));
+function notaPalavra(q,qs,w,ws){
+  if(w===q)return 0;if(w.startsWith(q))return .2;if(qs===ws&&qs)return .4;if(qs.length>2&&ws.startsWith(qs))return .6;if(q.length>2&&w.includes(q))return 1;
+  const m=folga(q.length);if(!m)return 9;
+  let d=dist(qs,ws,m);if(ws.length>qs.length)d=Math.min(d,dist(qs,ws.slice(0,qs.length),m)+.3);
+  return d>m+.3?9:1+d;
+}
+function procura(texto,lista){
+  const q=limpa(texto.trim());if(!q)return{l:lista,melhor:0};
+  const qs=q.split(" ").map(w=>[w,som(w)]),junto=q.replace(/ /g,""),js=som(junto),mj=Math.min(3,Math.floor(junto.length/5)),out=[];
+  for(const i of lista){
+    i.pal??=i.busca.split(" ").map(w=>[w,som(w)]);i.junto??=i.busca.replace(/ /g,"");i.js??=som(i.junto);
+    let n=0,errou=0;
+    for(const[w,s]of qs){let b=9;for(const[x,y]of i.pal){const k=notaPalavra(w,s,x,y);if(k<b)b=k}
+      if(b>=9){if(LIGA.has(w))b=.3;else{errou++;b=2.5}}n+=b}
+    if(errou&&(errou>1||qs.filter(x=>!LIGA.has(x[0])).length<3))n=99;
+    if(i.junto.includes(junto)&&junto.length>2)n=Math.min(n,i.junto.startsWith(junto)?.3:1);
+    else if(mj&&n>1){const d=Math.min(dist(js,i.js,mj),dist(js,i.js.slice(0,js.length),mj)+.3);if(d<=mj+.3)n=Math.min(n,1+d)}
+    if(n<99)out.push([n+(i.busca===q?-1:i.busca.startsWith(q+" ")?-.5:0)+i.pal.length*.01,i]);
+  }
+  out.sort((a,b)=>a[0]-b[0]);const melhor=out.length?out[0][0]:99;
+  return{l:out.filter(x=>x[0]<=Math.max(1.2,melhor+.9)).map(x=>x[1]),melhor};
+}
+
+/* ---------- títulos repetidos ---------- */
+// tudo no catálogo que pode ser o mesmo título, do mais parecido ao menos
+function semelhantes(t){
+  const q=limpa(t);if(q.length<3)return[];
+  const ps=q.split(" ").map(w=>[w,som(w)]),l=procura(t,TUDO).l.slice(0,3);
+  // título do catálogo dentro do que foi escrito: "ginny e georgia da netflix"
+  for(const i of TUDO){if(l.length>=3)break;const p=i.pal.filter(([w])=>!LIGA.has(w));if((p.length>1||p[0]?.[0].length>5)&&!l.includes(i)&&p.every(([w,s])=>ps.some(([x,y])=>x===w||y===s)))l.push(i)}
+  return l;
+}
+const numeros=t=>(limpa(t).match(/\d+/g)||[]).join();
+function quaseIgual(m){
+  const a=som(limpa(m.title).replace(/ /g,"")),max=Math.min(2,Math.floor(a.length/6));
+  return TUDO.find(i=>!i.meu&&!(m.ok||[]).includes(chave(i))&&numeros(i.title)===numeros(m.title)&&dist(a,i.js??=som(i.busca.replace(/ /g,"")),max)<=max);
+}
+const TRI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3.200L22 20.500H2z"/><path d="M12 10v4.500M12 17.500v.01"/></svg>';
+function caixaAviso(titulo,itens,nota){
+  const c=el("div","aviso");c.innerHTML=TRI;c.append(el("h3","",titulo));
+  for(const[i,...bs]of itens){const x=el("div","item"),b=el("b","",i.title),d=el("div");b.append(el("small","",[i.type,i.onde[0]||i.cols[0]].filter(Boolean).join(" · ")));
+    d.append(...bs.map(([t,fn,m])=>{const k=el("button","btn"+(m?" main":""),t);k.type="button";k.onclick=fn;return k}));x.append(poster(i),b,d);c.append(x)}
+  if(nota)c.append(el("p","",nota));return c;
+}
+const ess=i=>i.type==="Filme"?"esse":"essa";
+
+/* ---------- explorar ---------- */
+let F={col:"",tipo:"",gen:"",q:""},achados=[],vistos=0;
+const ordemDia=()=>[...COL[MEU],...embaralha(TUDO.filter(i=>!i.meu),rng(semente(DIA+"tudo")))];
+function chip(t,on,fn){const b=el("button","chip",t);b.setAttribute("aria-pressed",on);b.onclick=fn;return b}
+function filtra(n){F={col:"",tipo:"",gen:"",q:"",...n};$("q").value=F.q;pintaExplorar();vai("explorar")}
+function pintaExplorar(){
+  const muda=n=>()=>{Object.assign(F,n);const x=$("cCol").scrollLeft,y=$("cTipo").scrollLeft;pintaExplorar();$("cCol").scrollLeft=x;$("cTipo").scrollLeft=y;if(scrollY>200)scrollTo(0,0)};
+  $("cCol").replaceChildren(chip("Tudo",!F.col,muda({col:""})),...[MEU,...Object.keys(COL).filter(c=>c!==MEU)].filter(c=>COL[c].length).map(c=>chip(c,F.col===c,muda({col:c}))));
+  $("cTipo").replaceChildren(...[["Filmes","Filme"],["Séries","Série"]].map(([t,k])=>chip(t,F.tipo===k,muda({tipo:F.tipo===k?"":k}))),...Object.entries(GEN).map(([k,t])=>chip(t,F.gen===k,muda({gen:F.gen===k?"":k}))));
+  if(F.col&&!COL[F.col]?.length)F.col="";
+  const q=F.q.trim(),base=(F.col?COL[F.col]:q?TUDO:ordemDia()).filter(i=>(!F.tipo||i.type===F.tipo)&&(!F.gen||i.g===F.gen)),b=procura(q,base);
+  achados=b.l;const parecido=q&&achados.length&&b.melhor>=1,certo=q&&achados.some(i=>i.busca===limpa(q));
+  $("qtd").textContent=!achados.length?"":parecido?"Os mais parecidos com “"+q+"”":achados.length.toLocaleString("pt-BR")+(achados.length===1?" título":" títulos");
+  $("semRes").hidden=!!achados.length&&(!q||certo);
+  $("semRes").firstElementChild.textContent=achados.length?"Não é nenhum desses?":q?"Não achei esse título com esses filtros.":"Nada com essa combinação. Tire um dos filtros.";
+  $("addBusca").hidden=!q;$("addBusca").textContent="Adicionar “"+q+"”";
+  vistos=0;$("grade").replaceChildren();maisCards();
+}
+function maisCards(){$("grade").append(...achados.slice(vistos,vistos+=45).map(i=>card(i)));$("maisBox").hidden=vistos>=achados.length}
+$("mais").onclick=maisCards;
+new IntersectionObserver(e=>{if(e[0].isIntersecting&&vistos<achados.length)maisCards()},{rootMargin:"600px"}).observe($("maisBox"));
+$("q").oninput=()=>{F.q=$("q").value;pintaExplorar()};
+$("addBusca").onclick=()=>{abre(null);$("mTit").value=F.q.trim();if(F.tipo)$("mTipo").value=F.tipo;if(F.gen)$("mGen").value=F.gen;novoMudou()};
+
+/* ---------- tela de favoritos ---------- */
+let fTipo="",aba="favs";
+const VAZIO={favs:"Sua parede de cartazes começa aqui. Escolha um título e dê a primeira nota.",quero:"Nada na fila ainda. Abra um título e toque em Quero ver.",meus:"Você ainda não adicionou nenhum título."};
+const daAba=()=>aba==="meus"?COL[MEU]:D[aba];
+function pintaFavs(){
+  const base=daAba(),fv=aba==="favs";
+  $("abas").replaceChildren(...[["Favoritos","favs",D.favs.length],["Quero ver","quero",D.quero.length],["Adicionados","meus",COL[MEU].length]].map(([t,k,n])=>chip(t+" "+n,aba===k,()=>{aba=k;pintaFavs()})));
+  $("favCheio").hidden=!base.length;$("favVazio").hidden=!!base.length;$("vazioTxt").textContent=VAZIO[aba];$("irExp").textContent=aba==="meus"?"Adicionar título":"Explorar títulos";if(!base.length)return;
+  const nf=base.filter(f=>f.type==="Filme").length,ns=base.length-nf,num=[[nf,nf===1?"filme":"filmes"],[ns,ns===1?"série":"séries"]];
+  if(fv)num.push([(base.reduce((s,f)=>s+f.rating,0)/base.length).toLocaleString("pt-BR",{maximumFractionDigits:1}),"nota média","g"]);
+  $("numeros").replaceChildren(...num.map(([n,t,c])=>{const d=el("div",c||"");d.append(el("b","",n),el("span","",t));return d}));
+  $("fTipo").replaceChildren(...[["Todos",""],["Filmes","Filme"],["Séries","Série"]].map(([t,k])=>chip(t,fTipo===k,()=>{fTipo=k;pintaFavs()})));
+  $("escolhe").hidden=aba!=="quero";$("ordem").options[1].hidden=$("ordem").options[1].disabled=!fv;if(!fv&&$("ordem").value==="n")$("ordem").value="r";
+  const l=base.filter(f=>!fTipo||f.type===fTipo),o=$("ordem").value;
+  if(o==="n")l.sort((a,b)=>b.rating-a.rating);if(o==="a")l.sort((a,b)=>a.title.localeCompare(b.title,"pt-BR"));
+  $("favGrade").replaceChildren(...l.map(f=>card(f,fv)));pintaRepetidos();
+}
+// se uma atualização trouxer um título quase igual a um adicionado, avisa e deixa juntar
+function pintaRepetidos(){
+  const c=$("repetidos");c.replaceChildren();if(aba!=="meus")return;
+  for(const m of COL[MEU]){const i=quaseIgual(m);if(!i)continue;
+    c.append(caixaAviso("“"+m.title+"” parece repetido",[[i,["Juntar",()=>{
+      const k=chave(m),troca=l=>{const t=l.map(x=>chave(x)===k?{...x,title:i.title,type:i.type}:x);return t.filter((x,n)=>t.findIndex(y=>chave(y)===chave(x))===n)};
+      const favs=troca(D.favs),quero=troca(D.quero).filter(x=>!favs.some(f=>chave(f)===chave(x)));
+      if(grava({favs,quero,meus:D.meus.filter(x=>chave(x)!==k)}))depois("Juntei em "+i.title);else toast("Não consegui salvar neste aparelho")},1],
+      ["Não é "+ess(i),()=>{if(grava({meus:D.meus.map(x=>chave(x)===chave(m)?{...x,ok:[...(x.ok||[]),chave(i)]}:x)}))pintaFavs()}]]]));
+  }
+}
+$("escolhe").onclick=()=>{const l=D.quero.filter(f=>!fTipo||f.type===fTipo);if(l.length)abre(l[Math.random()*l.length|0]);else toast("Nenhum título desse tipo na fila")};
+$("ordem").onchange=pintaFavs;$("irExp").onclick=()=>aba==="meus"?abre(null):vai("explorar");
+
+/* ---------- ficha ---------- */
+let atual=null,nota=0,capa="",variante=0,certeza="",sujo=false,suspeitos=[],dispensados=new Set();
+$("mGen").replaceChildren(...Object.entries(GEN).map(([k,t])=>{const o=el("option","",t);o.value=k;return o}));
+const rotulo=()=>{$("salvar").textContent=atual?(achaFav(atual)?"Salvar alterações":"Salvar nos favoritos"):nota?"Salvar nos favoritos":"Adicionar título"};
+function estrelas(pop){
+  $("estrelas").replaceChildren(...[1,2,3,4,5].map(n=>{const b=el("button",(n<=nota?"on":"")+(pop===n?" pop":""),"★");b.type="button";b.setAttribute("aria-label",n+(n===1?" estrela":" estrelas"));b.setAttribute("aria-pressed",n===nota);b.onclick=()=>{nota=n;sujo=true;$("erro").textContent="";estrelas(n);rotulo();$("estrelas").children[n-1].focus({preventScroll:true})};return b}));
+}
+const rascunho=()=>atual?(atual.meu?{...atual,g:$("mGen").value,v:variante}:atual):{title:$("mTit").value.trim(),type:$("mTipo").value,g:$("mGen").value,v:variante};
+function fichaPoster(){const b=rascunho();$("fPoster").replaceChildren(poster({...b,title:b.title||"Seu título",cover:capa}));$("tirarCapa").hidden=!capa;$("outro").hidden=!!capa}
+function novoMudou(){
+  const b=rascunho(),j=$("jaTem");fichaPoster();$("fTit").textContent=b.title||"Novo título";$("erro").textContent="";
+  const igual=b.title&&doCat(b);j.replaceChildren();
+  if(igual){suspeitos=[];const f=igual.type==="Filme";j.append(caixaAviso(f?"Esse filme já tem":"Essa série já tem",[[igual,["Abrir",()=>abre(igual),1]]],"Se for outra versão com o mesmo nome, coloque o ano no título. Exemplo: "+igual.title+" (2026)"));return}
+  suspeitos=semelhantes(b.title).filter(i=>!dispensados.has(chave(i)));if(!suspeitos.length)return;
+  j.append(caixaAviso(suspeitos.length>1?"Será que já tem?":suspeitos[0].type==="Filme"?"Esse filme já tem?":"Essa série já tem?",
+    suspeitos.map(i=>[i,["É "+ess(i),()=>abre(i),1],["Não é "+ess(i),()=>{dispensados.add(chave(i));novoMudou()}]])));
+  if(suspeitos.length>1){const k=el("button","btn","Nenhum desses");k.type="button";k.style.gridColumn="1/-1";k.onclick=()=>{suspeitos.forEach(i=>dispensados.add(chave(i)));novoMudou()};j.firstElementChild.append(k)}
+}
+let mudouOnde=false;
+function pintaOnde(){
+  const i=atual&&doCat(atual);$("fOnde").hidden=!i;if(!i)return;
+  $("oTxt").textContent=i.fonte==="voce"?"Você marcou.":i.fonte==="conf"?"Conferido em dezembro de 2026. Se mudou, toque para corrigir.":i.onde.length?"Ainda não conferi este. Se estiver errado, toque para corrigir.":"Ainda não sei. Toque para marcar onde passa.";
+  $("oChips").replaceChildren(...SERV.map(x=>{const on=i.onde.includes(x);return chip(x,on,()=>{
+    const novo=SERV.filter(y=>y===x?!on:i.onde.includes(y));
+    if(grava({onde:[{title:i.title,type:i.type,onde:novo},...D.onde.filter(o=>chave(o)!==chave(i))]})){mudouOnde=true;pintaOnde();$("oChips").children[SERV.indexOf(x)].focus({preventScroll:true})}else $("erro").textContent=FALHA})}));
+  $("oLink").href="https://www.justwatch.com/br/busca?q="+encodeURIComponent(i.title);
+}
+$("ficha").addEventListener("close",()=>{if(mudouOnde){mudouOnde=false;const y=scrollY,n=vistos;mostraDestaque();pintaInicio();pintaFavs();pintaExplorar();while(vistos<n&&vistos<achados.length)maisCards();scrollTo(0,y)}});
+function abre(it){
+  if(it){const c=doCat(it);it={...comGen(it),meu:!!c?.meu}}
+  const f=it&&achaFav(it);atual=it;nota=f?f.rating:0;capa=it?it.cover||"":"";variante=it?it.v||0:0;certeza="";sujo=false;suspeitos=[];dispensados=new Set();
+  $("fManual").hidden=!!it;$("fArte").hidden=!!it&&!it.meu;$("mTit").value="";$("mTipo").value="Filme";$("mGen").value=it?it.g:"co";$("jaTem").replaceChildren();$("capa").value="";$("erro").textContent="";
+  $("fTit").textContent=it?it.title:"Novo título";
+  $("fInfo").textContent=it?[it.type,GEN[it.g],it.cols.filter(c=>!SERV.includes(c)).join(", ")].filter(Boolean).join(" · "):"Escreva o nome e o cartaz aparece aqui";
+  $("coment").value=f?f.comment||"":"";$("remover").hidden=!f;$("remover").textContent="Tirar dos favoritos";$("excluir").hidden=!it?.meu;$("excluir").textContent="Excluir título";
+  const q=!!it&&quer(it);$("quero").textContent=q?"✓ Quero ver":"Quero ver";$("quero").setAttribute("aria-pressed",q);
+  pintaOnde();rotulo();estrelas();fichaPoster();if(!$("ficha").open)$("ficha").showModal();$("ficha").scrollTop=0;
+}
+let tT;function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(tT);tT=setTimeout(()=>e.hidden=true,2400)}
+function depois(t){
+  $("ficha").close();const n=Math.max(45,vistos),y=scrollY;
+  mostraDestaque();pintaInicio();pintaFavs();pintaExplorar();while(vistos<n&&vistos<achados.length)maisCards();scrollTo(0,y);toast(t);
+}
+const FALHA="Não consegui salvar. O armazenamento pode estar cheio ou bloqueado; tente sem foto.";
+// confere o título e devolve o que precisa ser gravado em "adicionados"
+function preparaTitulo(){
+  const b=rascunho();
+  if(!b.title){$("erro").textContent="Digite o título.";$("mTit").focus();return null}
+  if(!atual&&(doCat(b)||suspeitos.length)){
+    $("erro").textContent=doCat(b)?"Esse título já está no app.":"Antes de salvar, responda ao aviso: já tem ou não?";
+    const c=$("jaTem").firstElementChild;c.classList.remove("treme");void c.offsetWidth;c.classList.add("treme");c.scrollIntoView({block:"center"});return null}
+  const n={};
+  if(!atual||atual.meu){const m={title:b.title,type:b.type,g:b.g,v:b.v,cover:capa,ok:[...new Set([...(atual?.ok||[]),...dispensados])]};n.meus=[m,...D.meus.filter(x=>chave(x)!==chave(m))]}
+  return{b,n};
+}
+$("salvar").onclick=()=>{
+  if(atual&&!nota&&!atual.meu){$("erro").textContent="Toque nas estrelas para dar a nota.";return}
+  const p=preparaTitulo();if(!p)return;const{b,n}=p;let t=atual?"Alterações salvas":"Título adicionado";
+  if(nota){
+    const f=achaFav(b),x={id:f?f.id:Date.now().toString(36)+(Math.random()*1e4|0),title:b.title,type:b.type,rating:nota,cover:capa,comment:$("coment").value.trim()};
+    n.favs=f?D.favs.map(y=>y===f?x:y):[x,...D.favs];if(!f){t="Salvo nos favoritos";n.quero=D.quero.filter(y=>chave(y)!==chave(b))}
+  }
+  if(grava(n))depois(t);else $("erro").textContent=FALHA;
+};
+const trocaQuero=b=>quer(b)?D.quero.filter(y=>chave(y)!==chave(b)):[{title:b.title,type:b.type},...D.quero];
+$("quero").onclick=()=>{
+  const p=preparaTitulo();if(!p)return;const tinha=quer(p.b);p.n.quero=trocaQuero(p.b);
+  if(grava(p.n))depois(tinha?"Saiu do Quero ver":"Está no Quero ver");else $("erro").textContent=FALHA;
+};
+$("hQuero").onclick=()=>{const tinha=quer(destaque);if(grava({quero:trocaQuero(destaque)}))depois(tinha?"Saiu do Quero ver":"Está no Quero ver");else toast("Não consegui salvar neste aparelho")};
+$("remover").onclick=()=>{
+  if(certeza!=="r"){certeza="r";$("remover").textContent="Confirmar: tirar";return}
+  if(grava({favs:D.favs.filter(x=>chave(x)!==chave(atual))}))depois("Saiu dos favoritos");else $("erro").textContent="Não consegui remover agora.";
+};
+$("excluir").onclick=()=>{
+  if(certeza!=="e"){certeza="e";$("excluir").textContent="Confirmar: excluir de tudo";return}
+  const fora=l=>l.filter(x=>chave(x)!==chave(atual));
+  if(grava({meus:fora(D.meus),favs:fora(D.favs),quero:fora(D.quero)}))depois("Título excluído");else $("erro").textContent="Não consegui excluir agora.";
+};
+$("fechar").onclick=()=>$("ficha").close();
+$("ficha").onclick=e=>{if(e.target===$("ficha")&&!sujo&&e.clientY<$("ficha").getBoundingClientRect().top)$("ficha").close()};
+$("ficha").addEventListener("input",()=>{sujo=true});
+$("mTit").oninput=$("mTipo").onchange=novoMudou;$("mGen").onchange=fichaPoster;
+$("outro").onclick=()=>{variante++;sujo=true;fichaPoster()};
+$("tirarCapa").onclick=()=>{capa="";$("capa").value="";sujo=true;fichaPoster()};
+$("capa").onchange=()=>{
+  const a=$("capa").files[0];if(!a)return;const u=URL.createObjectURL(a),i=new Image();
+  i.onload=()=>{const w=Math.min(360,i.width),c=el("canvas");c.width=w;c.height=Math.round(i.height*w/i.width);c.getContext("2d").drawImage(i,0,0,c.width,c.height);capa=c.toDataURL("image/jpeg",.8);URL.revokeObjectURL(u);fichaPoster()};
+  i.onerror=()=>{URL.revokeObjectURL(u);$("erro").textContent="Não consegui abrir essa imagem. Tente um JPG ou PNG."};i.src=u;
+};
+$("novo").onclick=()=>abre(null);
+
+/* ---------- temas ---------- */
+const TEMAS={noite:["Sessão da noite","#0c1424","#f7f2e8","#ff6a4d","#ffc857"],ametista:["Ametista","#1b1030","#f8f1ff","#d9a2ff","#ffcf5c"],pipoca:["Pipoca","#ffd23f","#2c1206","#c81d36","#fff8e0"],chiclete:["Chiclete","#ffd6e8","#3b0f34","#c9166f","#fff5fa"],floresta:["Floresta","#0c221b","#effbea","#ffae57","#ffe07a"]};
+let tema=le(CHAVE_TEMA)||"noite";
+function poeTema(){
+  const ks=Object.keys(TEMAS),t=tema==="surpresa"?ks[Math.floor((Date.now()-hoje.getTimezoneOffset()*6e4)/864e5)%ks.length]:TEMAS[tema]?tema:"noite";
+  document.documentElement.dataset.tema=t;document.querySelector('meta[name="theme-color"]').content=TEMAS[t][1];
+  $("temas").replaceChildren(...[...ks,"surpresa"].map(k=>{
+    const d=TEMAS[k]||["Surpresa","linear-gradient(120deg,#ff6a4d,#ffd23f 35%,#d9a2ff 70%,#16b981)","#1b1030","#fff","#1b1030"],b=el("button","tema");
+    b.style.cssText=`background:${d[1]};color:${d[2]};--x:${d[3]};--y:${d[4]}`;b.setAttribute("aria-pressed",tema===k);b.append(el("i"),el("span","",d[0]));
+    b.onclick=()=>{tema=k;try{localStorage.setItem(CHAVE_TEMA,k)}catch(e){}poeTema()};return b}));
+}
+
+/* ---------- backup ---------- */
+const bMsg=t=>$("bMsg").textContent=t;
+if(window.claude)$("baixar").hidden=true;
+$("baixar").onclick=()=>{const a=el("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({favoritos:D.favs,quero:D.quero,meus:D.meus,onde:D.onde})],{type:"application/json"}));a.download="cineverse-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$("copiar").onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify({favoritos:D.favs,quero:D.quero,meus:D.meus,onde:D.onde}));bMsg("Copiado. Cole em um lugar seguro.")}catch(e){$("txt").value=JSON.stringify({favoritos:D.favs,quero:D.quero,meus:D.meus,onde:D.onde});$("txt").select();bMsg("Copie o texto selecionado.")}};
+$("arq").onchange=async()=>{const a=$("arq").files[0];if(a){$("txt").value=await a.text();bMsg("Arquivo carregado. Toque em Restaurar.")}};
+$("restaurar").onclick=()=>{
+  let d;try{d=JSON.parse($("txt").value)}catch(e){}
+  if(Array.isArray(d))d={favoritos:d}; // backup antigo
+  const base=l=>(Array.isArray(l)?l:[]).filter(i=>i&&typeof i.title==="string"&&i.title.trim()&&["Filme","Série"].includes(i.type)),foto=i=>String(i.cover||"").startsWith("data:image/")?i.cover:"";
+  const fa=base(d?.favoritos).filter(i=>[1,2,3,4,5].includes(i.rating)).map(i=>({id:String(i.id||i.title),title:i.title,type:i.type,rating:i.rating,comment:String(i.comment||""),cover:foto(i)}));
+  const qu=base(d?.quero).map(i=>({title:i.title,type:i.type})),me=base(d?.meus).map(i=>({title:i.title,type:i.type,g:GEN[i.g]?i.g:"dr",v:i.v|0,cover:foto(i),ok:Array.isArray(i.ok)?i.ok.map(String):[]}));
+  const on=base(d?.onde).filter(i=>Array.isArray(i.onde)).map(i=>({title:i.title,type:i.type,onde:SERV.filter(x=>i.onde.includes(x))}));
+  if(!fa.length&&!qu.length&&!me.length&&!on.length){bMsg("Esse texto não é um backup do CineVerse.");return}
+  const une=(x,y)=>{const m=new Map(x.map(i=>[chave(i),i]));y.forEach(i=>m.set(chave(i),i));return[...m.values()]};
+  if(grava({meus:une(D.meus,me),favs:une(D.favs,fa),quero:une(D.quero,qu),onde:une(D.onde,on)})){pintaInicio();pintaFavs();pintaExplorar();$("txt").value="";bMsg("Restaurado: "+fa.length+" favoritos, "+qu.length+" no Quero ver e "+me.length+" adicionados.")}else bMsg("Não consegui salvar neste aparelho.");
+};
+
+/* ---------- navegação ---------- */
+const TELAS=["inicio","explorar","favoritos","ajustes"],rolagem={};let tela="";
+function mostra(t){
+  if(!TELAS.includes(t))t="inicio";if(t===tela)return;
+  rolagem[tela]=scrollY;tela=t;if($("ficha").open)$("ficha").close();
+  for(const s of TELAS)$(s).hidden=s!==t;
+  for(const b of document.querySelectorAll("[data-ir]"))b.dataset.ir===t?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current");
+  scrollTo(0,t==="explorar"?0:rolagem[t]||0);
+}
+function vai(t){if(location.hash.slice(1)!==t)location.hash=t;mostra(t)}
+addEventListener("hashchange",()=>mostra(location.hash.slice(1)));
+for(const b of document.querySelectorAll("[data-ir]"))b.onclick=()=>b.dataset.ir===tela?scrollTo({top:0,behavior:"smooth"}):vai(b.dataset.ir);
+$("hNota").onclick=()=>abre(destaque);$("hSortear").onclick=()=>sorteia(Math.random,true);
+
+addEventListener("claude:export",e=>{
+  e.detail.setRows("#favGrade",[...D.favs.map(f=>({"Lista":"Favoritos","Título":f.title,"Tipo":f.type,"Nota":f.rating,"Comentário":f.comment||""})),...D.quero.map(f=>({"Lista":"Quero ver","Título":f.title,"Tipo":f.type}))]);
+  e.detail.setRows("#grade",TUDO.map(i=>({"Título":i.title,"Tipo":i.type,"Gênero":GEN[i.g],"Coleções":i.cols.join(", ")})));
+});
+window.claude?.hot?.snapshot?.(()=>({tela,F,aba,ficha:$("ficha").open?{atual,nota,capa,sujo,t:$("mTit").value,k:$("mTipo").value,g:$("mGen").value,v:variante,d:[...dispensados],c:$("coment").value}:null}));
+function comeca(d){
+  const h=hoje.getHours();$("saudacao").textContent=h<5?"Boa madrugada":h<12?"Bom dia":h<18?"Boa tarde":"Boa noite";
+  navigator.storage?.persist?.().catch(()=>{});
+  if(d?.aba)aba=d.aba;poeTema();sorteia(sorte);pintaInicio();pintaFavs();if(d?.F){F=d.F;$("q").value=F.q}pintaExplorar();mostra(d?.tela||location.hash.slice(1));
+  if(d?.ficha){const x=d.ficha;abre(x.atual);nota=x.nota;capa=x.capa;sujo=x.sujo;$("mTit").value=x.t;$("mTipo").value=x.k;$("mGen").value=x.g||"co";variante=x.v||0;dispensados=new Set(x.d||[]);$("coment").value=x.c;estrelas();rotulo();x.atual?fichaPoster():novoMudou()}
+}
+window.claude?.hot?.ready?window.claude.hot.ready(comeca):comeca(window.claude?.hot?.data);
+</script>
+</body>
+</html>
