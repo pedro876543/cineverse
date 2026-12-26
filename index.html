@@ -4,7 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CineVerse</title>
-<meta name="claude:search" content="CineVerse é um app pessoal de filmes e séries favoritos, no estilo Letterboxd. A pessoa explora um catálogo com cartazes ilustrados, sorteia sugestões, dá nota em estrelas, comenta e guarda os favoritos no aparelho. Também tem a lista Quero ver e permite adicionar títulos com cartaz automático. Tem temas de cor, busca, filtros por gênero e backup.">
+<meta name="claude:search" content="CineVerse é um app pessoal de filmes e séries favoritos, no estilo Letterboxd. A pessoa explora um catálogo com cartazes ilustrados, sorteia sugestões, dá nota em estrelas, comenta e guarda os favoritos no aparelho. Também tem a lista Quero ver e permite adicionar títulos com cartaz automático. Abre com uma capa de cartazes em movimento. Tem temas de cor, busca, filtros por gênero e backup.">
+<link rel="icon" href="icone.png" type="image/png">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="artifact-thumbnail" href="capa.png">
+<meta name="description" content="Seus filmes e séries favoritos em uma parede de cartazes.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CineVerse">
+<meta property="og:title" content="CineVerse">
+<meta property="og:description" content="Seus filmes e séries favoritos em uma parede de cartazes.">
+<meta property="og:url" content="https://cineverse-sigma-gules.vercel.app/">
+<meta property="og:image" content="https://cineverse-sigma-gules.vercel.app/capa.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0c1424">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -27,8 +41,34 @@ button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;bo
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Anton&family=Baloo+2:wght@800&family=Bricolage+Grotesque:wght@400;700;800&family=Cinzel:wght@800&family=Michroma&family=Pirata+One&family=Playfair+Display:ital,wght@1,800&family=Righteous&family=Shrikhand&family=Special+Elite&display=swap">
+<script>try{if(sessionStorage.getItem("cineverse.capa")||location.hash.length>1)document.documentElement.classList.add("entrou")}catch(e){}</script>
 </head>
 <body>
+<style>
+/* capa: aparece uma vez a cada abertura do site */
+#abertura{position:fixed;inset:0;z-index:30;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;justify-content:flex-end;padding:24px 24px calc(34px + env(safe-area-inset-bottom));transition:transform .6s cubic-bezier(.7,0,.2,1),visibility .6s}
+.entrou #abertura{transform:translateY(-102%);visibility:hidden}
+html:not(.entrou) body{overflow:hidden}
+.parede{position:absolute;left:50%;top:-14%;width:max(150vw,700px);display:flex;gap:14px;transform:translateX(-50%) rotate(-11deg);transform-origin:50% 40%}
+.parede div.col{flex:1;display:grid;gap:14px;align-content:start;animation:sobeDesce 26s ease-in-out infinite alternate}.parede .col:nth-child(even){margin-top:-70px;animation-direction:alternate-reverse}
+@keyframes sobeDesce{from{transform:translateY(-3%)}to{transform:translateY(5%)}}
+#abertura::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 30%,color-mix(in srgb,var(--bg) 82%,transparent) 56%,var(--bg) 72%)}
+.frente-capa{position:relative;z-index:1}
+.frente-capa .nomao{font-size:clamp(76px,25vw,150px);line-height:.8;font-weight:800;letter-spacing:-.065em;margin-left:-.05em}.nomao b{display:block;color:var(--accent)}
+.frente-capa p{font-size:19px;line-height:1.35;margin:22px 0 22px;max-width:20em}
+#entrar{width:100%;max-width:420px;min-height:56px;border-radius:28px;font-size:18px}
+@media (min-aspect-ratio:1/1){
+  #abertura{justify-content:center;padding-left:6vw}
+  .parede{left:auto;right:-9vw;top:-24%;width:70vw;transform:rotate(-11deg)}
+  #abertura::after{background:linear-gradient(90deg,var(--bg) 43%,color-mix(in srgb,var(--bg) 60%,transparent) 53%,transparent 66%)}
+  .frente-capa .nomao{font-size:min(15.5vw,34vh)}#entrar{width:auto;padding:0 44px}
+}
+.logo{line-height:1.2;min-height:44px}
+</style>
+<section id="abertura" aria-label="Capa do CineVerse">
+  <div class="parede" id="parede" aria-hidden="true"></div>
+  <div class="frente-capa"><h1 class="nomao">Cine<b>Verse</b></h1><p>Seus filmes e séries favoritos em uma parede de cartazes.</p><button class="btn main" id="entrar">Entrar</button></div>
+</section>
 <style>
 main{max-width:1000px;margin:auto;padding:calc(12px + env(safe-area-inset-top)) 0 calc(104px + env(safe-area-inset-bottom))}
 .pad{padding-inline:18px}
@@ -69,7 +109,7 @@ main{max-width:1000px;margin:auto;padding:calc(12px + env(safe-area-inset-top)) 
 .fila{margin-top:30px}.fila header{display:flex;justify-content:space-between;align-items:center;gap:12px}.fila header button{color:var(--accent);font-weight:700;min-height:44px;white-space:nowrap}
 .trilho{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:18px;padding:4px 18px 8px;scrollbar-width:none}.trilho::-webkit-scrollbar{display:none}.trilho>*{flex:0 0 122px;min-width:0;scroll-snap-align:start}
 </style>
-<div class="top pad"><div class="logo">Cine<b>Verse</b></div><span id="saudacao" style="color:var(--mute)"></span></div>
+<div class="top pad"><button class="logo" id="verCapa" aria-label="CineVerse, ver a capa">Cine<b>Verse</b></button><span id="saudacao" style="color:var(--mute)"></span></div>
 <div class="hero" id="hero">
   <div class="leque" id="leque"></div>
   <h1 id="hTit"></h1><p id="hInfo"></p>
@@ -766,6 +806,17 @@ $("restaurar").onclick=()=>{
   if(grava({meus:une(D.meus,me),favs:une(D.favs,fa),quero:une(D.quero,qu),onde:une(D.onde,on)})){pintaInicio();pintaFavs();pintaExplorar();$("txt").value="";bMsg("Restaurado: "+fa.length+" favoritos, "+qu.length+" no Quero ver e "+me.length+" adicionados.")}else bMsg("Não consegui salvar neste aparelho.");
 };
 
+/* ---------- capa ---------- */
+// os cartazes mudam a cada dia e os favoritos entram primeiro
+function pintaCapa(){
+  const r=rng(semente(DIA+"capa")),meus=embaralha(D.favs,r).slice(0,9).map(comGen),k=new Set(meus.map(chave));
+  const l=embaralha([...meus,...embaralha(TUDO.filter(i=>!k.has(chave(i))&&i.title.length<24),r).slice(0,25-meus.length)],r);
+  $("parede").replaceChildren(...[0,1,2,3,4].map(c=>{const x=el("div","col");x.append(...l.slice(c*5,c*5+5).map(i=>poster(i)));return x}));
+}
+const raiz=document.documentElement,atras=()=>[document.querySelector("main"),document.querySelector("nav")];
+function capaAberta(on){raiz.classList.toggle("entrou",!on);for(const x of atras())x.inert=on;$("abertura").inert=!on;if(on)pintaCapa();else try{sessionStorage.setItem("cineverse.capa","1")}catch(e){}}
+$("entrar").onclick=()=>capaAberta(false);$("verCapa").onclick=()=>{capaAberta(true);$("entrar").focus({preventScroll:true})};
+
 /* ---------- navegação ---------- */
 const TELAS=["inicio","explorar","favoritos","ajustes"],rolagem={};let tela="";
 function mostra(t){
@@ -786,6 +837,7 @@ addEventListener("claude:export",e=>{
 });
 window.claude?.hot?.snapshot?.(()=>({tela,F,aba,ficha:$("ficha").open?{atual,nota,capa,sujo,t:$("mTit").value,k:$("mTipo").value,g:$("mGen").value,v:variante,d:[...dispensados],c:$("coment").value}:null}));
 function comeca(d){
+  if(d?.tela)raiz.classList.add("entrou");capaAberta(!raiz.classList.contains("entrou"));
   const h=hoje.getHours();$("saudacao").textContent=h<5?"Boa madrugada":h<12?"Bom dia":h<18?"Boa tarde":"Boa noite";
   navigator.storage?.persist?.().catch(()=>{});
   if(d?.aba)aba=d.aba;poeTema();sorteia(sorte);pintaInicio();pintaFavs();if(d?.F){F=d.F;$("q").value=F.q}pintaExplorar();mostra(d?.tela||location.hash.slice(1));
