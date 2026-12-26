@@ -493,7 +493,7 @@ function desenho(g,r,[f,a,b]){
   }
   return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice"><rect width="200" height="300" fill="${f}"/>${o}</svg>`;
 }
-const LARG={ac:.46,co:.62,ro:.52,dr:.55,te:.43,fi:.86,fa:.72,an:.56,mi:.58,mu:.6};
+const LARG={ac:.46,co:.62,ro:.52,dr:.55,te:.43,fi:1.04,fa:.72,an:.56,mi:.58,mu:.6};
 const semArte=it=>semente(it.type+"|"+it.title+(it.v?"#"+it.v:""));
 const paleta=it=>{const g=it.g||"dr",l=PG[g];return PAL[l[semArte(it)%l.length]]};
 function poster(it,cls=""){
@@ -505,7 +505,7 @@ function poster(it,cls=""){
   let t=it.title,sub="";const m=t.match(/^(.{2,}?)(?:: | - )(.+)$/);if(m){t=m[1];sub=m[2]}
   const w=Math.max(...t.split(/[\s-]+/).map(x=>x.length)),k=LARG[g];
   const n=el("span","nome g-"+g+(g!=="fa"&&g!=="mi"&&s%5===0?" topo":""));
-  n.style.setProperty("--fs",Math.min(25,80/(w*k),Math.sqrt(80*58/(t.length*k*1.15))).toFixed(1));
+  n.style.setProperty("--fs",Math.min(25,73/(w*k),Math.sqrt(80*58/(t.length*k*1.15))).toFixed(1));
   n.append(el("b","",t));if(sub)n.append(el("i","",sub));d.append(n);return d;
 }
 
